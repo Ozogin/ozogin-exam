@@ -13,11 +13,14 @@ from flask import Flask, jsonify, render_template, request
 app = Flask(__name__)
 
 API_KEY = os.getenv("API_KEY", "change-me")
-DB_PATH = os.getenv("DB_PATH", "/data/exam.db")
+DB_PATH = os.getenv("DB_PATH", "/tmp/exam.db")
 
 
 def db() -> sqlite3.Connection:
-    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    try:
+        Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        pass
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("""
