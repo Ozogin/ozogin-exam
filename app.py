@@ -53,6 +53,16 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/privacy")
+def privacy_page():
+    return render_template("privacy.html")
+
+
+@app.route("/terms")
+def terms_page():
+    return render_template("terms.html")
+
+
 @app.route("/avatar/<kind>")
 def avatar(kind: str):
     root = Path(app.root_path)
