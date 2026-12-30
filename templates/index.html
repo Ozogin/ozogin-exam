@@ -3,21 +3,203 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ozogin AI — Экзамен</title>
+  <title>Ozogin AI — Discord-помощник Arizona RP (Tucson)</title>
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-           background: #0f1117; color: #e6e6f0; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-    .card { background: #171a23; border: 1px solid #262b3a; border-radius: 16px; padding: 32px; max-width: 480px; width: 90%; text-align: center; }
-    h1 { font-size: 22px; margin: 0 0 10px; }
-    p { color: #9aa3b5; font-size: 14px; line-height: 1.5; }
-    .badge { display: inline-block; background: #1f2433; border: 1px solid #2f3650; border-radius: 999px; padding: 4px 12px; font-size: 12px; color: #8ea0c7; }
+    :root {
+      --bg: #0b0d12;
+      --card: #151923;
+      --card2: #1b2130;
+      --line: #262d3f;
+      --text: #e8ecf5;
+      --muted: #93a0b8;
+      --blue: #3b82f6;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, #1a2238 0%, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 16px 80px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(139,92,246,.15); border: 1px solid rgba(139,92,246,.4);
+      color: #c4b5fd; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600;
+    }
+    h1 { font-size: 32px; margin: 14px 0 8px; line-height: 1.2; }
+    .sub { color: var(--muted); font-size: 15px; margin: 0 0 24px; }
+
+    .profile {
+      display: flex; gap: 18px; align-items: center; flex-wrap: wrap;
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+      padding: 20px; margin-bottom: 20px;
+    }
+    .profile-avatar {
+      width: 96px; height: 96px; border-radius: 20px; overflow: hidden;
+      border: 2px solid rgba(59,130,246,.5); background: #0f1420; flex-shrink: 0;
+      box-shadow: 0 0 24px rgba(59,130,246,.2);
+    }
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-info h2 { margin: 0 0 6px; font-size: 22px; }
+    .profile-info p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .specs {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px; margin-bottom: 24px;
+    }
+    .spec {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px 14px; font-size: 13px;
+    }
+    .spec span { color: var(--muted); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 3px; }
+    .spec b { color: var(--text); font-size: 14px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+      padding: 18px; margin-bottom: 20px;
+    }
+    h2 { font-size: 20px; margin: 26px 0 12px; }
+
+    .chat { display: flex; flex-direction: column; gap: 14px; }
+    .msg { display: flex; gap: 10px; align-items: flex-start; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+      background: #222a3d; border: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 13px; color: #cbd5e1; overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .bubble-wrap { flex: 1; min-width: 0; }
+    .meta { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+    .name { font-weight: 700; color: var(--text); }
+    .tag {
+      font-size: 10px; font-weight: 700; background: var(--blue); color: #fff;
+      border-radius: 4px; padding: 1px 5px; margin-left: 5px; vertical-align: middle;
+    }
+    .bubble {
+      background: var(--card2); border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px 13px; font-size: 14.5px; white-space: pre-wrap;
+    }
+    .bot .bubble { border-color: rgba(59,130,246,.35); }
+
+    .examples { display: grid; gap: 12px; }
+    .ex { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .ex .q { font-size: 14px; color: #cbd5e1; margin-bottom: 8px; }
+    .ex .q b { color: #fff; }
+    .ex .a { font-size: 14px; color: #dbe4f5; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .ex .a::before { content: "Ozogin AI: "; color: #60a5fa; font-weight: 700; }
+
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .feat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13.5px; color: var(--muted); }
+    .feat b { color: var(--text); display: block; margin-bottom: 4px; }
+
+    footer { margin-top: 30px; text-align: center; color: var(--muted); font-size: 12px; }
+    a { color: #93c5fd; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .links a { margin-right: 12px; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <span class="badge">Ozogin AI · Beta</span>
-    <h1>Экзаменационная платформа</h1>
-    <p>Откройте ссылку экзамена из Discord. Если вы попали сюда случайно — вернитесь в чат и вызовите <b>/exam_menu</b>.</p>
+<div class="wrap">
+
+  <span class="badge">Ozogin AI · Beta · v8.9.18</span>
+  <h1>Твой Discord-помощник для Arizona RP (Tucson)</h1>
+  <p class="sub">Живой, дерзкий и умный ИИ. Отвечает в ЛС всегда, на сервере — по пингу или реплаю. Видит картинки, слышит голос, делает экзамены по правилам.</p>
+
+  <div class="profile">
+    <div class="profile-avatar">
+      <img src="/avatar/ai" alt="Ozogin AI" onerror="this.style.display='none'; this.parentNode.textContent='AI';">
+    </div>
+    <div class="profile-info">
+      <h2>Ozogin AI</h2>
+      <p>ИИ-помощник для игроков и администрации сервера Arizona RP (Tucson). Знает правила, генерирует экзамены, поддерживает живой диалог и не даёт соскучиться.</p>
+    </div>
   </div>
+
+  <div class="specs">
+    <div class="spec"><span>Статус</span><b>Beta (v8.9.18)</b></div>
+    <div class="spec"><span>Создатель</span><b>Bogdan Ozogin (@bozogin)</b></div>
+    <div class="spec"><span>Платформа</span><b>Discord</b></div>
+    <div class="spec"><span>Стек</span><b>Python · discord.py · GPT-6.2 Astra</b></div>
+    <div class="spec"><span>База знаний</span><b>Правила ГОС, ФД, МЗ, МЮ, МО, СМИ</b></div>
+    <div class="spec"><span>Режим работы</span><b>ЛС — всегда, сервер — пинг/реплай</b></div>
+  </div>
+
+  <h2>Как это выглядит в чате</h2>
+  <div class="card chat">
+    <div class="msg">
+      <div class="avatar">
+        <img src="/avatar/bogdan" alt="Bogdan Ozogin" onerror="this.style.display='none'; this.parentNode.textContent='БО';">
+      </div>
+      <div class="bubble-wrap">
+        <div class="meta"><span class="name">Bogdan Ozogin</span> · создатель</div>
+        <div class="bubble">Слышь, Озогин, а какой минимальный счёт казны у мэрии и что будет лидеру, если зам уйдёт раньше 15 дней?</div>
+      </div>
+    </div>
+
+    <div class="msg bot">
+      <div class="avatar">
+        <img src="/avatar/ai" alt="Ozogin AI" onerror="this.style.display='none'; this.parentNode.textContent='AI';">
+      </div>
+      <div class="bubble-wrap">
+        <div class="meta"><span class="name">Ozogin AI</span><span class="tag">БОТ</span></div>
+        <div class="bubble">По казне: Правительство не регламентируется, а вот ГЦЛ — мин. 200 млн, норма 300 млн, макс. 400 млн.
+А если зам уйдёт раньше 15 дней срока — лидеру прилетит предупреждение (или наказание по решению следящих). Так что следи за своими замами, братан 😎</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Примеры вопросов и ответов</h2>
+  <div class="examples">
+    <div class="ex">
+      <div class="q"><b>Богдан Озогин:</b> Что запрещено лидеру и заму по правилам ГОС?</div>
+      <div class="a">Неадекват, маты, слив казны, продажа рангов, АФК без Esc в рабочее время, участие в нападении на военку без РП-причины. Плюс нельзя нарушать норму онлайна (2 часа в сутки / 21 в неделю).</div>
+    </div>
+    <div class="ex">
+      <div class="q"><b>Богдан Озогин:</b> На какие посты после тушения пожара должен ехать пожарный?</div>
+      <div class="a">Пост гетто, мост ЛВ–РК и парковка пожарного департамента. Всё по регламенту ФД.</div>
+    </div>
+    <div class="ex">
+      <div class="q"><b>Богдан Озогин:</b> Скинь мем / гифку с котом</div>
+      <div class="a">[отправляет GIF с котом] Держи, пушистый заряд позитива 🐱</div>
+    </div>
+    <div class="ex">
+      <div class="q"><b>Богдан Озогин:</b> Какая погода в Краснодаре?</div>
+      <div class="a">🌤️ Сейчас в Краснодаре: переменная облачность, 1°C (ощущается как −2°C), ветер 12 км/ч, влажность 93%.</div>
+    </div>
+    <div class="ex">
+      <div class="q"><b>Богдан Озогин:</b> (кидает скриншот правил) Разбери, что тут написано</div>
+      <div class="a">На скрине — правила лидеров и заместителей госструктур Arizona RP (Tucson). Там указаны сроки (30 дней лидер, 35 министр, 15 зам), ограничения, система наказаний и передачи поста. Если нужно — найду конкретный пункт.</div>
+    </div>
+    <div class="ex">
+      <div class="q"><b>Богдан Озогин:</b> Напиши код на Python для парсера</div>
+      <div class="a">С кодом не помогаю, братан. Это не моя тема 🤷‍♂️</div>
+    </div>
+  </div>
+
+  <h2>Что умеет Ozogin AI</h2>
+  <div class="features">
+    <div class="feat"><b>Правила Arizona RP</b>Отвечает по базе правил: лидеры, замы, МЗ, МЮ, ФД, МО, СМИ, Правительство.</div>
+    <div class="feat"><b>Экзамены</b>Генерирует 15 вопросов + РП-ситуацию по выбранной сфере и роли.</div>
+    <div class="feat"><b>Видит картинки</b>Разбирает скриншоты правил, мемы и фото — отвечает по сути.</div>
+    <div class="feat"><b>Слышит голос</b>Распознаёт голосовые сообщения и отвечает текстом.</div>
+    <div class="feat"><b>Погода и гифки</b>Показывает погоду в любом городе и кидает гифки по теме.</div>
+    <div class="feat"><b>Живой характер</b>Шутит, подкалывает, отвечает коротко и по-человечески.</div>
+    <div class="feat"><b>Чёрный список</b>Админы могут добавить нарушителя в ЧС — бот его игнорирует.</div>
+    <div class="feat"><b>Память диалога</b>Помнит последние сообщения (контекст), сбрасывается командой /reset.</div>
+  </div>
+
+  <footer>
+    Ozogin AI (Beta) v8.9.18 · Создатель: Bogdan Ozogin (@bozogin)
+    <div class="links" style="margin-top:6px;">
+      <a href="https://telegra.ph/Politika-konfidencialnosti--Ozogin-II-12-14">Политика конфиденциальности</a>
+      <a href="https://telegra.ph/Usloviya-ispolzovaniya--Ozogin-II-12-14">Условия использования</a>
+    </div>
+  </footer>
+</div>
 </body>
 </html>
