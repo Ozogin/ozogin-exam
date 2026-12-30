@@ -8,11 +8,11 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
-API_KEY = os.getenv("API_KEY", "change-me")
+API_KEY = os.getenv("API_KEY", "ozoginai-tucson")
 DB_PATH = os.getenv("DB_PATH", "/tmp/exam.db")
 
 
@@ -51,6 +51,25 @@ def check_api_key() -> bool:
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/avatar/<kind>")
+def avatar(kind: str):
+    root = Path(app.root_path)
+    preferred = {
+        "ai": ["avatar_ai.png", "avatar_ai.jpg", "avatar_ai.jpeg", "avatar_ai.webp"],
+        "bogdan": ["avatar_bogdan.png", "avatar_bogdan.jpg", "avatar_bogdan.jpeg", "avatar_bogdan.webp"],
+    }.get(kind, [])
+    for name in preferred:
+        p = root / name
+        if p.exists():
+            return send_file(p)
+
+    base = "avatar_ai" if kind == "ai" else "avatar_bogdan"
+    for p in root.glob(f"{base}*"):
+        if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+            return send_file(p)
+    return "", 404
 
 
 @app.route("/api/exams", methods=["POST"])
