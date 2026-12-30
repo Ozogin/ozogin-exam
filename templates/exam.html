@@ -108,7 +108,7 @@
     });
   });
 
-  document.getElementById('finish').addEventListener('click', () => {
+  document.getElementById('finish').addEventListener('click', async () => {
     const sum = scores.reduce((a, b) => a + (b || 0), 0);
     const passed = sum >= PASS;
     const box = document.getElementById('result');
@@ -117,6 +117,15 @@
     box.innerHTML = passed
       ? `<b>🟢 Экзамен сдан!</b><br>Баллы: <b>${sum}/${total}</b>. Отлично, братан.`
       : `<b>🔴 Экзамен не сдан.</b><br>Баллы: <b>${sum}/${total}</b>. Нужно минимум ${PASS}. Пересдай, не очкуй.`;
+
+    try {
+      await fetch(`/api/exams/{{ exam_id }}/result`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score: sum, total: total }),
+      });
+    } catch (e) {}
+
     window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});
   });
 
