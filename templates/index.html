@@ -36,7 +36,7 @@
       background: rgba(7,9,15,.72);
       border-bottom: 1px solid rgba(255,255,255,.06);
     }
-    .header-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 12px; }
     .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; }
     .logo-mark {
       width: 34px; height: 34px; border-radius: 10px;
@@ -50,7 +50,7 @@
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 11px 18px; border-radius: 12px; font-weight: 700; font-size: 14px;
+      padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 13px;
       border: 1px solid transparent; cursor: pointer; transition: .2s;
     }
     .btn-primary {
@@ -60,6 +60,10 @@
     .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.08); text-decoration: none; }
     .btn-ghost { background: rgba(255,255,255,.04); border-color: var(--line); color: var(--text); }
     .btn-ghost:hover { background: rgba(255,255,255,.08); text-decoration: none; }
+
+    .userbox { display: flex; align-items: center; gap: 10px; }
+    .userbox img { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }
+    .userbox span { font-size: 13px; font-weight: 600; }
 
     .hero { padding: 86px 0 56px; }
     .hero-badge {
@@ -104,7 +108,6 @@
     .card h3 { margin: 0 0 8px; font-size: 17px; }
     .card p { margin: 0; color: var(--muted); font-size: 14px; }
 
-    /* ОДИН ЧАТ-ПРИМЕР */
     .chat-examples { max-width: 760px; margin: 34px auto 0; display: flex; flex-direction: column; gap: 18px; }
     .chat-msg { display: flex; gap: 12px; align-items: flex-start; }
     .chat-avatar {
@@ -168,9 +171,20 @@
         <a href="#features">Функции</a>
         <a href="#examples">Пример</a>
         <a href="#docs">Документы</a>
+        <a href="/users">Люди</a>
         <a href="/exam">Экзамен</a>
       </nav>
-      <a class="btn btn-primary" href="https://discord.com" target="_blank" rel="noopener">Добавить в Discord</a>
+      <div class="userbox">
+        {% if user %}
+          <a href="/profile" style="display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none;">
+            {% if user.avatar %}<img src="{{ user.avatar }}" alt="">{% endif %}
+            <span>{{ user.global_name or user.username }}</span>
+          </a>
+          <a class="btn btn-ghost" href="/logout">Выйти</a>
+        {% else %}
+          <a class="btn btn-primary" href="/login">Войти через Discord</a>
+        {% endif %}
+      </div>
     </div>
   </header>
 
@@ -269,6 +283,7 @@
       <div class="footer-links">
         <a href="/privacy">Политика</a>
         <a href="/terms">Условия</a>
+        <a href="/users">Люди</a>
         <a href="/exam">Экзамен</a>
       </div>
     </div>
@@ -276,75 +291,34 @@
 
   <script>
     const EXAMPLES = [
-      {
-        q: "Какой минимальный счёт казны у мэрии и что будет лидеру, если зам уйдёт раньше 15 дней?",
-        a: "Правительство не регламентируется. ГЦЛ — мин. 200 млн, норма 300 млн, макс. 400 млн. Если зам уйдёт раньше 15 дней — лидеру предупреждение. Следи за замами, братан 😎"
-      },
-      {
-        q: "Что запрещено лидеру и заму по правилам ГОС?",
-        a: "Неадекват, маты, слив казны, продажа рангов, АФК без Esc, нападение на военку без РП-причины. Плюс норма онлайна 2 часа в сутки / 21 в неделю."
-      },
-      {
-        q: "На какие посты после тушения пожара должен ехать пожарный?",
-        a: "Пост гетто, мост ЛВ–РК и парковка пожарного департамента. Всё по регламенту ФД."
-      },
-      {
-        q: "Скинь мем / гифку с котом",
-        a: "[отправляет GIF с котом] Держи, пушистый заряд позитива 🐱"
-      },
-      {
-        q: "Какая погода в Краснодаре?",
-        a: "🌤️ Сейчас в Краснодаре: переменная облачность, 1°C (ощущается как −2°C), ветер 12 км/ч, влажность 93%."
-      },
-      {
-        q: "Напиши код на Python для парсера",
-        a: "С кодом не помогаю, братан. Это не моя тема 🤷‍♂️"
-      },
-      {
-        q: "Кто такой Премьер-Министр и чем он занимается?",
-        a: "Второе лицо штата, глава кабинета министров. Назначает и руководит министерствами, издаёт реформы и указы, проводит собрания Кабинета Министров."
-      },
-      {
-        q: "Сколько заместителей может быть у лидера фракции?",
-        a: "Не более трёх одновременно. Одного из троих можно назначить доверенным лицом на время мороза."
-      },
-      {
-        q: "Что будет, если сотрудник Пожарного департамента игнорирует пострадавшего на пожаре?",
-        a: "Это нарушение регламента ФД — сотрудник получает дисциплинарное взыскание (вплоть до снятия)."
-      },
-      {
-        q: "Что такое взятка по правилам и какая максимальная сумма?",
-        a: "Материальные ценности за действие/бездействие в интересах взяткодателя. Сумма — не более 50.000.000, обмен через /bribe, с /me, /do, /todo."
-      }
+      { q: "Какой минимальный счёт казны у мэрии и что будет лидеру, если зам уйдёт раньше 15 дней?", a: "Правительство не регламентируется. ГЦЛ — мин. 200 млн, норма 300 млн, макс. 400 млн. Если зам уйдёт раньше 15 дней — лидеру предупреждение. Следи за замами, братан 😎" },
+      { q: "Что запрещено лидеру и заму по правилам ГОС?", a: "Неадекват, маты, слив казны, продажа рангов, АФК без Esc, нападение на военку без РП-причины. Плюс норма онлайна 2 часа в сутки / 21 в неделю." },
+      { q: "На какие посты после тушения пожара должен ехать пожарный?", a: "Пост гетто, мост ЛВ–РК и парковка пожарного департамента. Всё по регламенту ФД." },
+      { q: "Скинь мем / гифку с котом", a: "[отправляет GIF с котом] Держи, пушистый заряд позитива 🐱" },
+      { q: "Какая погода в Краснодаре?", a: "🌤️ Сейчас в Краснодаре: переменная облачность, 1°C (ощущается как −2°C), ветер 12 км/ч, влажность 93%." },
+      { q: "Напиши код на Python для парсера", a: "С кодом не помогаю, братан. Это не моя тема 🤷‍♂️" }
     ];
 
     function renderExample() {
       const pair = EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)];
-      const container = document.getElementById("chatExample");
-      if (!container) return;
-
-      container.innerHTML = `
+      const c = document.getElementById("chatExample");
+      if (!c) return;
+      c.innerHTML = `
         <div class="chat-msg">
-          <div class="chat-avatar">
-            <img src="/avatar/bogdan" alt="Bogdan Ozogin" onerror="this.style.display='none'; this.parentNode.textContent='БО';">
-          </div>
+          <div class="chat-avatar"><img src="/avatar/bogdan" alt="Bogdan" onerror="this.style.display='none'; this.parentNode.textContent='БО';"></div>
           <div class="chat-wrap">
             <div class="chat-meta"><span class="chat-name">Bogdan Ozogin</span> · создатель</div>
             <div class="chat-bubble">${pair.q}</div>
           </div>
         </div>
         <div class="chat-msg">
-          <div class="chat-avatar">
-            <img src="/avatar/ai" alt="Ozogin AI" onerror="this.style.display='none'; this.parentNode.textContent='AI';">
-          </div>
+          <div class="chat-avatar"><img src="/avatar/ai" alt="AI" onerror="this.style.display='none'; this.parentNode.textContent='AI';"></div>
           <div class="chat-wrap">
             <div class="chat-meta"><span class="chat-name">Ozogin AI</span><span class="chat-tag">БОТ</span></div>
             <div class="chat-bubble bot">${pair.a}</div>
           </div>
-        </div>
-      `;
+        </div>`;
     }
-
     renderExample();
   </script>
 </body>
