@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-import aiohttp  # не нужен на сайте, но оставим импорт? нет, убираем ниже
 from flask import Flask, jsonify, redirect, render_template, request, send_file, session, url_for
 
 app = Flask(__name__)
@@ -124,11 +123,11 @@ def avatar(kind: str):
     for name in preferred:
         p = root / name
         if p.exists():
-            return send_file(p)
+            return send_file(p, mimetype=f"image/{p.suffix.lstrip('.').lower()}")
     base = "avatar_ai" if kind == "ai" else "avatar_bogdan"
     for p in root.glob(f"{base}*"):
         if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
-            return send_file(p)
+            return send_file(p, mimetype=f"image/{p.suffix.lstrip('.').lower()}")
     return "", 404
 
 
@@ -178,7 +177,6 @@ def auth_callback():
     if not DISCORD_CLIENT_ID or not DISCORD_CLIENT_SECRET or not DISCORD_REDIRECT_URI:
         return "OAuth2 не настроен", 500
 
-    # Обмен кода на токен и получение данных через requests (синхронно, для простоты)
     import urllib.request
 
     data = urlencode({
@@ -222,7 +220,6 @@ def auth_callback():
             with urllib.request.urlopen(req, timeout=15) as resp:
                 member = json.loads(resp.read().decode())
                 role_ids = member.get("roles", [])
-                # Получаем названия ролей с сервера (через бота не можем без токена, но можно через guild roles API с ботом; здесь ограничимся ID)
                 roles = [str(r) for r in role_ids]
         except Exception:
             roles = []
@@ -273,6 +270,9 @@ def profile():
 
 @app.route("/users")
 def users_page():
+    user = current_user()
+    if not user or user["site_role"] not in ("admin", "examiner"):
+        return "Доступ запрещён", 403
     conn = db()
     rows = conn.execute("""
         SELECT u.discord_id, u.username, u.global_name, u.avatar, u.site_role, u.first_seen, u.last_seen,
@@ -327,6 +327,8 @@ def api_get_exam(exam_id: str):
 
 @app.route("/api/exams/<exam_id>/result", methods=["POST"])
 def api_save_result(exam_id: str):
+    if not check_api_key():
+        return jsonify({"error": "unauthorized"}), 401
     payload = request.get_json(silent=True) or {}
     conn = db()
     conn.execute(
