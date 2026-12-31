@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пользователи — Ozogin AI</title>
+  <style>
+    body { margin:0; font-family:"Inter", system-ui, sans-serif; background:#07090f; color:#e8edf7; }
+    .wrap { max-width:1000px; margin:0 auto; padding:32px 20px 80px; }
+    table { width:100%; border-collapse:collapse; margin-top:16px; }
+    th, td { text-align:left; padding:10px 8px; border-bottom:1px solid #232b3d; font-size:14px; }
+    th { color:#8f9bb3; font-weight:600; }
+    a { color:#4f8cff; text-decoration:none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <a href="/">← На сайт</a>
+  <h1>Пользователи сайта</h1>
+  <table>
+    <thead>
+      <tr><th>Пользователь</th><th>ID</th><th>Роль</th><th>Дней</th><th>Последний вход</th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{% if u.avatar %}<img src="{{ u.avatar }}" width="24" height="24" style="border-radius:50%;vertical-align:middle;margin-right:6px;">{% endif %}{{ u.global_name or u.username }}</td>
+        <td>{{ u.discord_id }}</td>
+        <td>{{ u.site_role }}</td>
+        <td>{{ u.days }}</td>
+        <td>{{ u.last_seen }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+</body>
+</html>
