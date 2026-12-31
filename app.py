@@ -5,15 +5,30 @@ import os
 import sqlite3
 import time
 import uuid
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 
-from flask import Flask, jsonify, render_template, request, send_file
+import aiohttp  # не нужен на сайте, но оставим импорт? нет, убираем ниже
+from flask import Flask, jsonify, redirect, render_template, request, send_file, session, url_for
 
 app = Flask(__name__)
 
+# ==== CONFIG ====
 API_KEY = os.getenv("API_KEY", "ozoginai-tucson")
 DB_PATH = os.getenv("DB_PATH", "/tmp/exam.db")
+DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
+DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
+DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "").rstrip("/")
+GUILD_ID = os.getenv("GUILD_ID", "")
+SECRET_KEY = os.getenv("SECRET_KEY", "change-me-please")
+SESSION_DAYS = 30
+
+app.config["SECRET_KEY"] = SECRET_KEY
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=SESSION_DAYS)
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = True if os.getenv("FLASK_ENV") == "production" or DISCORD_REDIRECT_URI.startswith("https://") else False
 
 
 def db() -> sqlite3.Connection:
@@ -39,18 +54,54 @@ def db() -> sqlite3.Connection:
             created_at REAL NOT NULL
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            discord_id TEXT PRIMARY KEY,
+            username TEXT,
+            global_name TEXT,
+            avatar TEXT,
+            site_role TEXT DEFAULT 'user',
+            first_seen REAL,
+            last_seen REAL
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS user_roles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            discord_id TEXT NOT NULL,
+            role_name TEXT NOT NULL
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS visits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            discord_id TEXT NOT NULL,
+            day TEXT NOT NULL,
+            UNIQUE(discord_id, day)
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS blacklist (
+            discord_id TEXT PRIMARY KEY,
+            username TEXT,
+            reason TEXT,
+            added_by TEXT,
+            added_at REAL
+        )
+    """)
     conn.commit()
     return conn
 
 
 def check_api_key() -> bool:
-    key = request.headers.get("X-API-Key", "")
-    return key == API_KEY
+    return request.headers.get("X-API-Key", "") == API_KEY
 
 
+# ==================== СТРАНИЦЫ ====================
 @app.route("/")
 def index():
-    return render_template("index.html")
+    user = current_user()
+    return render_template("index.html", user=user)
 
 
 @app.route("/privacy")
@@ -74,12 +125,179 @@ def avatar(kind: str):
         p = root / name
         if p.exists():
             return send_file(p)
-
     base = "avatar_ai" if kind == "ai" else "avatar_bogdan"
     for p in root.glob(f"{base}*"):
         if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
             return send_file(p)
     return "", 404
+
+
+# ==================== AUTH DISCORD ====================
+def current_user() -> dict[str, Any] | None:
+    uid = session.get("discord_id")
+    if not uid:
+        return None
+    conn = db()
+    row = conn.execute("SELECT * FROM users WHERE discord_id = ?", (uid,)).fetchone()
+    if not row:
+        conn.close()
+        return None
+    roles = [r["role_name"] for r in conn.execute("SELECT role_name FROM user_roles WHERE discord_id = ?", (uid,)).fetchall()]
+    conn.close()
+    return {
+        "discord_id": row["discord_id"],
+        "username": row["username"],
+        "global_name": row["global_name"],
+        "avatar": row["avatar"],
+        "site_role": row["site_role"],
+        "roles": roles,
+        "first_seen": row["first_seen"],
+        "last_seen": row["last_seen"],
+    }
+
+
+@app.route("/login")
+def login():
+    if not DISCORD_CLIENT_ID or not DISCORD_REDIRECT_URI:
+        return "OAuth2 не настроен (нет DISCORD_CLIENT_ID/REDIRECT_URI)", 500
+    params = {
+        "client_id": DISCORD_CLIENT_ID,
+        "redirect_uri": DISCORD_REDIRECT_URI,
+        "response_type": "code",
+        "scope": "identify guilds.members.read",
+    }
+    url = "https://discord.com/oauth2/authorize?" + urlencode(params)
+    return redirect(url)
+
+
+@app.route("/auth/callback")
+def auth_callback():
+    code = request.args.get("code")
+    if not code:
+        return "Нет кода авторизации", 400
+    if not DISCORD_CLIENT_ID or not DISCORD_CLIENT_SECRET or not DISCORD_REDIRECT_URI:
+        return "OAuth2 не настроен", 500
+
+    # Обмен кода на токен и получение данных через requests (синхронно, для простоты)
+    import urllib.request
+
+    data = urlencode({
+        "client_id": DISCORD_CLIENT_ID,
+        "client_secret": DISCORD_CLIENT_SECRET,
+        "grant_type": "authorization_code",
+        "code": code,
+        "redirect_uri": DISCORD_REDIRECT_URI,
+    }).encode()
+    req = urllib.request.Request(
+        "https://discord.com/api/oauth2/token",
+        data=data,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            token_data = json.loads(resp.read().decode())
+    except Exception as e:
+        return f"Ошибка обмена токена: {e}", 500
+
+    access_token = token_data.get("access_token")
+    if not access_token:
+        return "Не получен access_token", 500
+
+    headers = {"Authorization": f"Bearer {access_token}"}
+
+    req = urllib.request.Request("https://discord.com/api/users/@me", headers=headers)
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        me = json.loads(resp.read().decode())
+
+    discord_id = str(me.get("id"))
+    username = me.get("username") or ""
+    global_name = me.get("global_name") or ""
+    avatar_hash = me.get("avatar")
+    avatar_url = f"https://cdn.discordapp.com/avatars/{discord_id}/{avatar_hash}.png" if avatar_hash else None
+
+    roles: list[str] = []
+    if GUILD_ID:
+        req = urllib.request.Request(f"https://discord.com/api/users/@me/guilds/{GUILD_ID}/member", headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                member = json.loads(resp.read().decode())
+                role_ids = member.get("roles", [])
+                # Получаем названия ролей с сервера (через бота не можем без токена, но можно через guild roles API с ботом; здесь ограничимся ID)
+                roles = [str(r) for r in role_ids]
+        except Exception:
+            roles = []
+
+    conn = db()
+    now = time.time()
+    row = conn.execute("SELECT * FROM users WHERE discord_id = ?", (discord_id,)).fetchone()
+    if row:
+        conn.execute(
+            "UPDATE users SET username=?, global_name=?, avatar=?, last_seen=? WHERE discord_id=?",
+            (username, global_name, avatar_url, now, discord_id),
+        )
+    else:
+        conn.execute(
+            "INSERT INTO users (discord_id, username, global_name, avatar, site_role, first_seen, last_seen) VALUES (?, ?, ?, ?, 'user', ?, ?)",
+            (discord_id, username, global_name, avatar_url, now, now),
+        )
+    conn.execute("DELETE FROM user_roles WHERE discord_id = ?", (discord_id,))
+    for r in roles:
+        conn.execute("INSERT INTO user_roles (discord_id, role_name) VALUES (?, ?)", (discord_id, r))
+    day = time.strftime("%Y-%m-%d")
+    conn.execute("INSERT OR IGNORE INTO visits (discord_id, day) VALUES (?, ?)", (discord_id, day))
+    conn.commit()
+    conn.close()
+
+    session.permanent = True
+    session["discord_id"] = discord_id
+    return redirect(url_for("index"))
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("index"))
+
+
+@app.route("/profile")
+def profile():
+    user = current_user()
+    if not user:
+        return redirect(url_for("login"))
+    conn = db()
+    days = conn.execute("SELECT COUNT(*) AS c FROM visits WHERE discord_id = ?", (user["discord_id"],)).fetchone()["c"]
+    conn.close()
+    user["days"] = days
+    return render_template("profile.html", user=user)
+
+
+@app.route("/users")
+def users_page():
+    conn = db()
+    rows = conn.execute("""
+        SELECT u.discord_id, u.username, u.global_name, u.avatar, u.site_role, u.first_seen, u.last_seen,
+               (SELECT COUNT(*) FROM visits v WHERE v.discord_id = u.discord_id) AS days
+        FROM users u ORDER BY u.last_seen DESC LIMIT 200
+    """).fetchall()
+    conn.close()
+    return render_template("users.html", users=rows)
+
+
+# ==================== API ДЛЯ БОТА ====================
+@app.route("/api/site_role", methods=["POST"])
+def api_site_role():
+    if not check_api_key():
+        return jsonify({"error": "unauthorized"}), 401
+    payload = request.get_json(silent=True) or {}
+    discord_id = str(payload.get("discord_id", ""))
+    role = payload.get("role", "user")
+    if not discord_id or role not in ("user", "admin", "examiner"):
+        return jsonify({"error": "bad payload"}), 400
+    conn = db()
+    conn.execute("UPDATE users SET site_role = ? WHERE discord_id = ?", (role, discord_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
 
 
 @app.route("/api/exams", methods=["POST"])
@@ -91,10 +309,7 @@ def api_create_exam():
         return jsonify({"error": "bad payload"}), 400
     exam_id = uuid.uuid4().hex[:8]
     conn = db()
-    conn.execute(
-        "INSERT INTO exams (id, data, created_at) VALUES (?, ?, ?)",
-        (exam_id, json.dumps(payload, ensure_ascii=False), time.time()),
-    )
+    conn.execute("INSERT INTO exams (id, data, created_at) VALUES (?, ?, ?)", (exam_id, json.dumps(payload, ensure_ascii=False), time.time()))
     conn.commit()
     conn.close()
     return jsonify({"id": exam_id})
@@ -113,12 +328,10 @@ def api_get_exam(exam_id: str):
 @app.route("/api/exams/<exam_id>/result", methods=["POST"])
 def api_save_result(exam_id: str):
     payload = request.get_json(silent=True) or {}
-    score = int(payload.get("score", 0))
-    total = int(payload.get("total", 0))
     conn = db()
     conn.execute(
         "INSERT INTO results (exam_id, score, total, created_at) VALUES (?, ?, ?, ?)",
-        (exam_id, score, total, time.time()),
+        (exam_id, int(payload.get("score", 0)), int(payload.get("total", 0)), time.time()),
     )
     conn.commit()
     conn.close()
