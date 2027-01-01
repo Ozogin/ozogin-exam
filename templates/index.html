@@ -52,6 +52,7 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 13px;
       border: 1px solid transparent; cursor: pointer; transition: .2s;
+      white-space: nowrap;
     }
     .btn-primary {
       background: linear-gradient(135deg, var(--blue), var(--purple));
@@ -159,7 +160,18 @@
     .footer-inner { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: center; }
     .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
 
-    @media (max-width: 820px) { .nav { display: none; } }
+    @media (max-width: 820px) {
+      .nav { display: none; }
+      .header-inner { height: auto; min-height: 58px; padding: 10px 0; flex-wrap: wrap; row-gap: 8px; }
+      .logo { font-size: 14px; gap: 8px; }
+      .logo-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
+      .btn { padding: 8px 12px; font-size: 12px; border-radius: 10px; }
+      .userbox { gap: 6px; }
+      .userbox img { width: 26px; height: 26px; }
+      .userbox span { font-size: 12px; }
+      .hero { padding: 58px 0 40px; }
+      .hero-stats { gap: 18px; }
+    }
   </style>
 </head>
 <body>
@@ -168,8 +180,8 @@
     <div class="container header-inner">
       <div class="logo"><div class="logo-mark">O</div><span>Ozogin AI</span></div>
       <nav class="nav">
-        <a href="#features">Функции</a>
         <a href="#examples">Пример</a>
+        <a href="#features">Функции</a>
         <a href="#docs">Документы</a>
         <a href="/users">Люди</a>
         <a href="/exam">Экзамен</a>
@@ -194,8 +206,8 @@
       <h1>Помощник, который <span>знает правила</span> и отвечает как живой</h1>
       <p>Ozogin AI — Discord-бот для Arizona RP (Tucson): правила, экзамены, картинки, голос, погода и гифки.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="#features">Функции</a>
-        <a class="btn btn-ghost" href="#examples">Пример</a>
+        <a class="btn btn-primary" href="#examples">Пример</a>
+        <a class="btn btn-ghost" href="#features">Функции</a>
       </div>
       <div class="hero-stats">
         <div class="stat"><b>8+</b><span>модулей</span></div>
@@ -203,6 +215,16 @@
         <div class="stat"><b>24/7</b><span>в личных сообщениях</span></div>
         <div class="stat"><b>RU/EN</b><span>языки</span></div>
       </div>
+    </div>
+  </section>
+
+  <section id="examples">
+    <div class="container">
+      <div class="section-title">
+        <h2>Как это выглядит в чате</h2>
+        <p>Пример диалога: обнови страницу — вопрос и ответ сменятся.</p>
+      </div>
+      <div class="chat-examples" id="chatExample"></div>
     </div>
   </section>
 
@@ -222,16 +244,6 @@
         <div class="card"><div class="card-icon">🚫</div><h3>Чёрный список</h3><p>Нарушителей в ЧС — бот игнорирует.</p></div>
         <div class="card"><div class="card-icon">💬</div><h3>Память</h3><p>Помнит контекст, сброс — /reset.</p></div>
       </div>
-    </div>
-  </section>
-
-  <section id="examples">
-    <div class="container">
-      <div class="section-title">
-        <h2>Как это выглядит в чате</h2>
-        <p>Пример диалога: обнови страницу — вопрос и ответ сменятся.</p>
-      </div>
-      <div class="chat-examples" id="chatExample"></div>
     </div>
   </section>
 
@@ -296,7 +308,13 @@
       { q: "На какие посты после тушения пожара должен ехать пожарный?", a: "Пост гетто, мост ЛВ–РК и парковка пожарного департамента. Всё по регламенту ФД." },
       { q: "Скинь мем / гифку с котом", a: "[отправляет GIF с котом] Держи, пушистый заряд позитива 🐱" },
       { q: "Какая погода в Краснодаре?", a: "🌤️ Сейчас в Краснодаре: переменная облачность, 1°C (ощущается как −2°C), ветер 12 км/ч, влажность 93%." },
-      { q: "Напиши код на Python для парсера", a: "С кодом не помогаю, братан. Это не моя тема 🤷‍♂️" }
+      { q: "Напиши код на Python для парсера", a: "С кодом не помогаю, братан. Это не моя тема 🤷‍♂️" },
+      { q: "/exam Правительство лидер — 15 вопросов и РП-ситуация", a: "Готово: 15 вопросов по правилам Правительства + РП-ситуация «Пожар на СФАЭС: что делать лидеру». Ссылка на экзамен — в личке. Удачи, не спались 😉" },
+      { q: "Кто я и какие у меня роли?", a: "Ты — Bogdan Ozogin, ID 1111... У тебя роли: Лидер, Следящий. Доступ: /bl_list, /exam_menu." },
+      { q: "Добавь нарушителя в ЧС и покажи список", a: "Пользователь 1234... добавлен в ЧС (причина: спам). Текущий ЧС: 3 записи. Список — /bl_list." },
+      { q: "Помоги с РП-ситуацией: зам лидера ушёл раньше 15 дней", a: "По регламенту: лидеру предупреждение. Зафиксируй дату ухода, проверь, кто замещал, и подготовь отчёт следящему. Не тяни — сроки важны." },
+      { q: "Что такое /reset и что он делает?", a: "/reset очищает историю диалога (контекст в памяти). Полезно, если я начал путаться или ты сменил тему." },
+      { q: "Отправь голосовое — расшифруй", a: "Голосовое получил, распознал: «Проверь, пожалуйста, правила ФД по постам». Отвечаю: посты — гетто, мост ЛВ–РК, парковка ФД." }
     ];
 
     function renderExample() {
