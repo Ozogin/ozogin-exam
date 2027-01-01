@@ -17,10 +17,10 @@ app = Flask(__name__)
 # ==== CONFIG ====
 API_KEY = os.getenv("API_KEY", "ozoginai-tucson")
 DB_PATH = os.getenv("DB_PATH", "/tmp/exam.db")
-DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
-DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
-DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "").rstrip("/")
-GUILD_ID = os.getenv("GUILD_ID", "")
+DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "").strip()
+DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "").strip()
+DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "").strip().rstrip("/")
+GUILD_ID = os.getenv("GUILD_ID", "").strip()
 SECRET_KEY = os.getenv("SECRET_KEY", "change-me-please")
 SESSION_DAYS = 30
 
@@ -96,6 +96,13 @@ def check_api_key() -> bool:
     return request.headers.get("X-API-Key", "") == API_KEY
 
 
+def resolve_redirect_uri() -> str:
+    """Единый redirect_uri для authorize и token. Если env не задан — вычисляем из запроса."""
+    if DISCORD_REDIRECT_URI:
+        return DISCORD_REDIRECT_URI
+    return url_for("auth_callback", _external=True).rstrip("/")
+
+
 # ==================== СТРАНИЦЫ ====================
 @app.route("/")
 def index():
@@ -157,15 +164,17 @@ def current_user() -> dict[str, Any] | None:
 
 @app.route("/login")
 def login():
-    if not DISCORD_CLIENT_ID or not DISCORD_REDIRECT_URI:
+    redirect_uri = resolve_redirect_uri()
+    if not DISCORD_CLIENT_ID or not redirect_uri:
         return "OAuth2 не настроен (нет DISCORD_CLIENT_ID/REDIRECT_URI)", 500
     params = {
         "client_id": DISCORD_CLIENT_ID,
-        "redirect_uri": DISCORD_REDIRECT_URI,
+        "redirect_uri": redirect_uri,
         "response_type": "code",
         "scope": "identify guilds.members.read",
     }
     url = "https://discord.com/oauth2/authorize?" + urlencode(params)
+    print(f"[OAUTH] /login -> authorize, redirect_uri={redirect_uri}", flush=True)
     return redirect(url)
 
 
@@ -174,9 +183,13 @@ def auth_callback():
     code = request.args.get("code")
     if not code:
         return "Нет кода авторизации", 400
-    if not DISCORD_CLIENT_ID or not DISCORD_CLIENT_SECRET or not DISCORD_REDIRECT_URI:
-        return "OAuth2 не настроен", 500
+    if not DISCORD_CLIENT_ID or not DISCORD_CLIENT_SECRET:
+        return "OAuth2 не настроен: нет DISCORD_CLIENT_ID/DISCORD_CLIENT_SECRET", 500
 
+    redirect_uri = resolve_redirect_uri()
+    print(f"[OAUTH] /auth/callback: client_id={DISCORD_CLIENT_ID}, redirect_uri={redirect_uri}", flush=True)
+
+    import urllib.error
     import urllib.request
 
     data = urlencode({
@@ -184,28 +197,40 @@ def auth_callback():
         "client_secret": DISCORD_CLIENT_SECRET,
         "grant_type": "authorization_code",
         "code": code,
-        "redirect_uri": DISCORD_REDIRECT_URI,
+        "redirect_uri": redirect_uri,
     }).encode()
     req = urllib.request.Request(
         "https://discord.com/api/oauth2/token",
         data=data,
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
+        },
     )
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             token_data = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors="ignore")
+        print(f"[OAUTH] token HTTPError {e.code}: {body}", flush=True)
+        return f"Discord token error {e.code}: {body}", 500
     except Exception as e:
+        print(f"[OAUTH] token error: {e}", flush=True)
         return f"Ошибка обмена токена: {e}", 500
 
     access_token = token_data.get("access_token")
     if not access_token:
-        return "Не получен access_token", 500
+        print(f"[OAUTH] no access_token: {token_data}", flush=True)
+        return f"Не получен access_token: {token_data}", 500
 
     headers = {"Authorization": f"Bearer {access_token}"}
 
-    req = urllib.request.Request("https://discord.com/api/users/@me", headers=headers)
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        me = json.loads(resp.read().decode())
+    try:
+        req = urllib.request.Request("https://discord.com/api/users/@me", headers=headers)
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            me = json.loads(resp.read().decode())
+    except Exception as e:
+        return f"Ошибка получения профиля: {e}", 500
 
     discord_id = str(me.get("id"))
     username = me.get("username") or ""
