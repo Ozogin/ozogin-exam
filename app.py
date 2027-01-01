@@ -24,6 +24,12 @@ GUILD_ID = os.getenv("GUILD_ID", "").strip()
 SECRET_KEY = os.getenv("SECRET_KEY", "change-me-please")
 SESSION_DAYS = 30
 
+BROWSER_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/120.0.0.0 Safari/537.36"
+)
+
 app.config["SECRET_KEY"] = SECRET_KEY
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=SESSION_DAYS)
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -97,7 +103,6 @@ def check_api_key() -> bool:
 
 
 def resolve_redirect_uri() -> str:
-    """Единый redirect_uri для authorize и token. Если env не задан — вычисляем из запроса."""
     if DISCORD_REDIRECT_URI:
         return DISCORD_REDIRECT_URI
     return url_for("auth_callback", _external=True).rstrip("/")
@@ -205,6 +210,7 @@ def auth_callback():
         headers={
             "Content-Type": "application/x-www-form-urlencoded",
             "Accept": "application/json",
+            "User-Agent": BROWSER_UA,
         },
     )
     try:
@@ -223,7 +229,11 @@ def auth_callback():
         print(f"[OAUTH] no access_token: {token_data}", flush=True)
         return f"Не получен access_token: {token_data}", 500
 
-    headers = {"Authorization": f"Bearer {access_token}"}
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Accept": "application/json",
+        "User-Agent": BROWSER_UA,
+    }
 
     try:
         req = urllib.request.Request("https://discord.com/api/users/@me", headers=headers)
