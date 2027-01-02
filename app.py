@@ -21,6 +21,7 @@ DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "").strip()
 DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "").strip()
 DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "").strip().rstrip("/")
 GUILD_ID = os.getenv("GUILD_ID", "").strip()
+OWNER_ID = os.getenv("OWNER_ID", "1111662423439593483").strip()
 SECRET_KEY = os.getenv("SECRET_KEY", "change-me-please")
 SESSION_DAYS = 30
 
@@ -29,6 +30,15 @@ BROWSER_UA = (
     "AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/120.0.0.0 Safari/537.36"
 )
+
+ROLE_LABELS = {
+    "founder": "Основатель",
+    "deputy": "Зам основателя",
+    "admin": "Админ",
+    "examiner": "Экзаменатор",
+    "user": "Пользователь",
+}
+ROLE_RANK = {"founder": 5, "deputy": 4, "admin": 3, "examiner": 2, "user": 1}
 
 app.config["SECRET_KEY"] = SECRET_KEY
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=SESSION_DAYS)
@@ -155,15 +165,22 @@ def current_user() -> dict[str, Any] | None:
         return None
     roles = [r["role_name"] for r in conn.execute("SELECT role_name FROM user_roles WHERE discord_id = ?", (uid,)).fetchall()]
     conn.close()
+    site_role = row["site_role"]
+    if str(row["discord_id"]) == OWNER_ID:
+        site_role = "founder"
     return {
         "discord_id": row["discord_id"],
         "username": row["username"],
         "global_name": row["global_name"],
         "avatar": row["avatar"],
-        "site_role": row["site_role"],
+        "site_role": site_role,
+        "site_role_label": ROLE_LABELS.get(site_role, "Пользователь"),
         "roles": roles,
         "first_seen": row["first_seen"],
         "last_seen": row["last_seen"],
+        "can_manage_roles": site_role in ("founder", "deputy"),
+        "can_manage_blacklist": site_role in ("founder", "deputy", "admin"),
+        "is_founder": site_role == "founder",
     }
 
 
@@ -261,16 +278,18 @@ def auth_callback():
 
     conn = db()
     now = time.time()
+    is_owner = (discord_id == OWNER_ID)
+    default_role = "founder" if is_owner else "user"
     row = conn.execute("SELECT * FROM users WHERE discord_id = ?", (discord_id,)).fetchone()
     if row:
         conn.execute(
-            "UPDATE users SET username=?, global_name=?, avatar=?, last_seen=? WHERE discord_id=?",
-            (username, global_name, avatar_url, now, discord_id),
+            "UPDATE users SET username=?, global_name=?, avatar=?, last_seen=?, site_role=CASE WHEN ? THEN 'founder' ELSE site_role END WHERE discord_id=?",
+            (username, global_name, avatar_url, now, is_owner, discord_id),
         )
     else:
         conn.execute(
-            "INSERT INTO users (discord_id, username, global_name, avatar, site_role, first_seen, last_seen) VALUES (?, ?, ?, ?, 'user', ?, ?)",
-            (discord_id, username, global_name, avatar_url, now, now),
+            "INSERT INTO users (discord_id, username, global_name, avatar, site_role, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (discord_id, username, global_name, avatar_url, default_role, now, now),
         )
     conn.execute("DELETE FROM user_roles WHERE discord_id = ?", (discord_id,))
     for r in roles:
@@ -306,7 +325,7 @@ def profile():
 @app.route("/users")
 def users_page():
     user = current_user()
-    if not user or user["site_role"] not in ("admin", "examiner"):
+    if not user or user["site_role"] not in ("founder", "deputy", "admin", "examiner"):
         return "Доступ запрещён", 403
     conn = db()
     rows = conn.execute("""
@@ -315,7 +334,27 @@ def users_page():
         FROM users u ORDER BY u.last_seen DESC LIMIT 200
     """).fetchall()
     conn.close()
-    return render_template("users.html", users=rows)
+    return render_template("users.html", users=rows, user=user, labels=ROLE_LABELS)
+
+
+@app.route("/admin/roles", methods=["GET", "POST"])
+def admin_roles():
+    user = current_user()
+    if not user or not user["can_manage_roles"]:
+        return "Доступ запрещён", 403
+    conn = db()
+    if request.method == "POST":
+        target = request.form.get("discord_id", "").strip()
+        role = request.form.get("role", "user")
+        if role in ("user", "examiner", "admin", "deputy"):
+            if target != OWNER_ID and ROLE_RANK.get(role, 0) <= ROLE_RANK.get(user["site_role"], 0):
+                conn.execute("UPDATE users SET site_role = ? WHERE discord_id = ?", (role, target))
+                conn.commit()
+        conn.close()
+        return redirect(url_for("admin_roles"))
+    rows = conn.execute("SELECT discord_id, username, global_name, avatar, site_role FROM users ORDER BY last_seen DESC LIMIT 300").fetchall()
+    conn.close()
+    return render_template("admin_roles.html", users=rows, user=user, labels=ROLE_LABELS)
 
 
 # ==================== API ДЛЯ БОТА ====================
@@ -326,8 +365,10 @@ def api_site_role():
     payload = request.get_json(silent=True) or {}
     discord_id = str(payload.get("discord_id", ""))
     role = payload.get("role", "user")
-    if not discord_id or role not in ("user", "admin", "examiner"):
+    if not discord_id or role not in ROLE_LABELS:
         return jsonify({"error": "bad payload"}), 400
+    if role == "founder" and discord_id != OWNER_ID:
+        return jsonify({"error": "founder only for owner"}), 403
     conn = db()
     conn.execute("UPDATE users SET site_role = ? WHERE discord_id = ?", (role, discord_id))
     conn.commit()
