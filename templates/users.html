@@ -26,7 +26,7 @@
       <tr>
         <td>{% if u.avatar %}<img src="{{ u.avatar }}" width="24" height="24" style="border-radius:50%;vertical-align:middle;margin-right:6px;">{% endif %}{{ u.global_name or u.username }}</td>
         <td>{{ u.discord_id }}</td>
-        <td>{{ u.site_role }}</td>
+        <td>{{ labels.get(u.site_role, 'Пользователь') }}</td>
         <td>{{ u.days }}</td>
         <td>{{ u.last_seen }}</td>
       </tr>

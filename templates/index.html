@@ -192,6 +192,8 @@
             {% if user.avatar %}<img src="{{ user.avatar }}" alt="">{% endif %}
             <span>{{ user.global_name or user.username }}</span>
           </a>
+          {% if user.can_manage_roles %}<a href="/admin/roles">Роли</a>{% endif %}
+          {% if user.can_manage_blacklist %}<a href="/admin/blacklist">ЧС</a>{% endif %}
           <a class="btn btn-ghost" href="/logout">Выйти</a>
         {% else %}
           <a class="btn btn-primary" href="/login">Войти через Discord</a>
