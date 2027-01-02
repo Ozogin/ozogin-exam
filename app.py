@@ -363,15 +363,24 @@ def admin_roles():
     if request.method == "POST":
         target = request.form.get("discord_id", "").strip()
         role = request.form.get("role", "user")
-        if role in ("user", "examiner", "admin", "deputy"):
-            if target != OWNER_ID and ROLE_RANK.get(role, 0) <= ROLE_RANK.get(user["site_role"], 0):
+        row = conn.execute("SELECT site_role FROM users WHERE discord_id = ?", (target,)).fetchone()
+        if row and target != OWNER_ID and role in ("user", "examiner", "admin", "deputy"):
+            my_rank = ROLE_RANK.get(user["site_role"], 0)
+            # Менять можно только тех, кто ниже по рангу; зама назначает только основатель.
+            if (
+                ROLE_RANK.get(row["site_role"], 0) < my_rank
+                and ROLE_RANK[role] <= my_rank
+                and (role != "deputy" or user["is_founder"])
+            ):
                 conn.execute("UPDATE users SET site_role = ? WHERE discord_id = ?", (role, target))
                 conn.commit()
         conn.close()
         return redirect(url_for("admin_roles"))
     rows = conn.execute("SELECT discord_id, username, global_name, avatar, site_role FROM users ORDER BY last_seen DESC LIMIT 300").fetchall()
     conn.close()
-    return render_template("admin_roles.html", users=rows, user=user, labels=ROLE_LABELS)
+    return render_template(
+        "admin_roles.html", users=rows, user=user, labels=ROLE_LABELS, ranks=ROLE_RANK, owner_id=OWNER_ID
+    )
 
 
 # ==================== API ДЛЯ БОТА ====================

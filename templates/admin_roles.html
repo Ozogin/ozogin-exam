@@ -34,7 +34,7 @@
       <td>{% if u.avatar %}<img src="{{ u.avatar }}" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;margin-right:8px;">{% endif %}{{ u.global_name or u.username }} <span style="color:#8f9bb3;font-size:12px;">({{ u.discord_id }})</span></td>
       <td><span class="role role-{{ u.site_role }}">{{ labels.get(u.site_role, 'Пользователь') }}</span></td>
       <td>
-        {% if u.discord_id != user.discord_id and u.site_role != 'founder' %}
+        {% if u.discord_id != owner_id and u.discord_id != user.discord_id and u.site_role != 'founder' and ranks.get(u.site_role, 1) < ranks[user.site_role] %}
         <form method="post" style="display:flex;gap:6px;">
           <input type="hidden" name="discord_id" value="{{ u.discord_id }}">
           <select name="role">
