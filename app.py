@@ -16,7 +16,17 @@ app = Flask(__name__)
 
 # ==== CONFIG ====
 API_KEY = os.getenv("API_KEY", "ozoginai-tucson")
-DB_PATH = os.getenv("DB_PATH", "/tmp/exam.db")
+_DB_ENV = os.getenv("DB_PATH", "").strip()
+if _DB_ENV:
+    DB_PATH = _DB_ENV
+else:
+    _data_dir = Path("/data")
+    try:
+        _data_dir.mkdir(parents=True, exist_ok=True)
+        DB_PATH = str(_data_dir / "exam.db") if os.access(_data_dir, os.W_OK) else "/tmp/exam.db"
+    except Exception:
+        DB_PATH = "/tmp/exam.db"
+
 DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "").strip()
 DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "").strip()
 DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "").strip().rstrip("/")
@@ -43,7 +53,8 @@ ROLE_RANK = {"founder": 5, "deputy": 4, "admin": 3, "examiner": 2, "user": 1}
 app.config["SECRET_KEY"] = SECRET_KEY
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=SESSION_DAYS)
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = True if os.getenv("FLASK_ENV") == "production" or DISCORD_REDIRECT_URI.startswith("https://") else False
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SECURE"] = DISCORD_REDIRECT_URI.startswith("https://")
 
 
 def db() -> sqlite3.Connection:
@@ -119,6 +130,11 @@ def resolve_redirect_uri() -> str:
 
 
 # ==================== СТРАНИЦЫ ====================
+@app.route("/health")
+def health():
+    return jsonify({"ok": True, "db": DB_PATH}), 200
+
+
 @app.route("/")
 def index():
     user = current_user()
@@ -301,6 +317,7 @@ def auth_callback():
 
     session.permanent = True
     session["discord_id"] = discord_id
+    session.modified = True
     return redirect(url_for("index"))
 
 
