@@ -1,345 +1,853 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ozogin AI — Discord-помощник Arizona RP (Tucson)</title>
+  <script>
+    // До отрисовки: тема из localStorage (без мигания) и флаг JS для анимаций.
+    (function () {
+      var root = document.documentElement;
+      try {
+        var t = localStorage.getItem("ozogin_theme");
+        if (t === "dark" || t === "light" || t === "neon") root.setAttribute("data-theme", t);
+      } catch (e) {}
+      if ("IntersectionObserver" in window) root.classList.add("js");
+    })();
+  </script>
   <style>
-    :root {
-      --bg: #07090f;
-      --card: #111622;
-      --card2: #161c2b;
-      --line: #232b3d;
-      --text: #e8edf7;
-      --muted: #8f9bb3;
-      --blue: #4f8cff;
-      --purple: #8b5cf6;
+    :root, [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #07090f; --card: #111622; --card2: #161c2b; --line: #232b3d;
+      --text: #e8edf7; --muted: #8f9bb3; --blue: #4f8cff; --purple: #8b5cf6;
+      --grad: linear-gradient(135deg, #3b74e8, #7c4ddb);
+      --grad-text: linear-gradient(135deg, #4f8cff, #a78bfa);
+      --on-accent: #ffffff;
+      --header-bg: rgba(7,9,15,.78);
+      --soft: rgba(255,255,255,.05);
+      --soft-hover: rgba(255,255,255,.1);
+      --tint: rgba(79,140,255,.13);
+      --tint-line: rgba(79,140,255,.35);
+      --glow-a: rgba(79,140,255,.20); --glow-b: rgba(139,92,246,.18);
+      --shadow: 0 14px 38px rgba(0,0,0,.35);
+      --btn-shadow: 0 8px 26px rgba(79,140,255,.32);
     }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #f4f6fb; --card: #ffffff; --card2: #fbfcff; --line: #d7deee;
+      --text: #121828; --muted: #505c76; --blue: #2563eb; --purple: #7c3aed;
+      --grad: linear-gradient(135deg, #2563eb, #7c3aed);
+      --grad-text: linear-gradient(135deg, #2563eb, #7c3aed);
+      --on-accent: #ffffff;
+      --header-bg: rgba(255,255,255,.82);
+      --soft: rgba(18,24,40,.04);
+      --soft-hover: rgba(18,24,40,.08);
+      --tint: rgba(37,99,235,.09);
+      --tint-line: rgba(37,99,235,.3);
+      --glow-a: rgba(37,99,235,.13); --glow-b: rgba(124,58,237,.11);
+      --shadow: 0 14px 34px rgba(36,52,96,.13);
+      --btn-shadow: 0 8px 22px rgba(37,99,235,.25);
+    }
+    [data-theme="neon"] {
+      color-scheme: dark;
+      --bg: #05010f; --card: #0d0620; --card2: #140a2e; --line: #3d2170;
+      --text: #f4ecff; --muted: #b7a6dd; --blue: #22e5ff; --purple: #ff4df0;
+      --grad: linear-gradient(135deg, #22e5ff, #ff4df0);
+      --grad-text: linear-gradient(135deg, #22e5ff, #ff4df0);
+      --on-accent: #0b0218;
+      --header-bg: rgba(5,1,15,.8);
+      --soft: rgba(34,229,255,.07);
+      --soft-hover: rgba(34,229,255,.15);
+      --tint: rgba(34,229,255,.11);
+      --tint-line: rgba(34,229,255,.5);
+      --glow-a: rgba(34,229,255,.22); --glow-b: rgba(255,77,240,.22);
+      --shadow: 0 0 28px rgba(255,77,240,.22), 0 14px 38px rgba(0,0,0,.45);
+      --btn-shadow: 0 0 22px rgba(34,229,255,.45), 0 0 34px rgba(255,77,240,.3);
+    }
+
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
-      margin: 0;
-      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      margin: 0; overflow-x: hidden;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       background:
-        radial-gradient(900px 500px at 15% -10%, rgba(79,140,255,.18), transparent 60%),
-        radial-gradient(900px 500px at 85% 0%, rgba(139,92,246,.16), transparent 60%),
+        radial-gradient(900px 500px at 15% -10%, var(--glow-a), transparent 60%),
+        radial-gradient(900px 500px at 85% 0%, var(--glow-b), transparent 60%),
         var(--bg);
-      color: var(--text);
-      line-height: 1.55;
+      color: var(--text); line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
     a { color: var(--blue); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+    .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .skip { position: absolute; left: -9999px; }
+    .skip:focus { left: 12px; top: 12px; z-index: 100; background: var(--card); padding: 8px 12px; border-radius: 10px; }
 
-    .header {
-      position: sticky; top: 0; z-index: 50;
-      backdrop-filter: blur(14px);
-      background: rgba(7,9,15,.72);
-      border-bottom: 1px solid rgba(255,255,255,.06);
-    }
-    .header-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 12px; }
-    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; }
-    .logo-mark {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--blue), var(--purple));
-      display: grid; place-items: center; font-size: 16px;
-      box-shadow: 0 0 22px rgba(79,140,255,.35);
-    }
-    .nav { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
-    .nav a { color: var(--muted); }
-    .nav a:hover { color: var(--text); }
-
+    /* ---------- Кнопки ---------- */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 13px;
-      border: 1px solid transparent; cursor: pointer; transition: .2s;
-      white-space: nowrap;
+      min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid transparent;
+      font: inherit; font-weight: 700; font-size: 14px; line-height: 1; white-space: nowrap;
+      cursor: pointer; text-decoration: none;
+      transition: transform .18s, box-shadow .18s, background-color .18s, border-color .18s, filter .18s;
     }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--blue), var(--purple));
-      color: #fff; box-shadow: 0 8px 28px rgba(79,140,255,.35);
+    .btn-primary { background: var(--grad) border-box; color: var(--on-accent); box-shadow: var(--btn-shadow); }
+    .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .btn-ghost { background: var(--soft); border-color: var(--line); color: var(--text); }
+    .btn-ghost:hover { background: var(--soft-hover); border-color: var(--tint-line); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0) scale(.97); }
+    .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; pointer-events: none; }
+    .btn-sm { min-height: 36px; height: 36px; padding: 0 12px; font-size: 13px; border-radius: 10px; gap: 6px; }
+    .btn-icon { width: 36px; padding: 0; }
+    .btn-lg { min-height: 52px; padding: 0 26px; font-size: 15px; border-radius: 14px; }
+
+    /* ---------- Шапка ---------- */
+    .header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--header-bg); border-bottom: 1px solid var(--line);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     }
-    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.08); text-decoration: none; }
-    .btn-ghost { background: rgba(255,255,255,.04); border-color: var(--line); color: var(--text); }
-    .btn-ghost:hover { background: rgba(255,255,255,.08); text-decoration: none; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 12px; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); white-space: nowrap; }
+    .logo-mark {
+      width: 34px; height: 34px; flex: none; border-radius: 10px; display: grid; place-items: center;
+      background: var(--grad); color: var(--on-accent); font-size: 16px; font-weight: 800; box-shadow: var(--btn-shadow);
+    }
+    .nav { display: flex; gap: 18px; font-size: 14px; white-space: nowrap; }
+    .nav a, .mobile-menu a { color: var(--muted); transition: color .18s; }
+    .nav a:hover, .mobile-menu a:hover { color: var(--text); }
+    .userbox { display: flex; align-items: center; gap: 6px; }
+    .lang { position: relative; display: inline-flex; align-items: center; }
+    .lang .ico { position: absolute; left: 9px; pointer-events: none; color: var(--muted); }
+    .lang select {
+      height: 36px; padding: 0 6px 0 32px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--card); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .profile-link { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; font-weight: 600; padding: 0 4px; }
+    .profile-link img, .profile-link .fallback { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }
+    .profile-link .fallback { display: grid; place-items: center; background: var(--card2); }
+    .profile-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .burger { display: none; }
+    .mobile-menu { display: none; border-top: 1px solid var(--line); padding: 8px 0 14px; }
+    .mobile-menu a { display: block; padding: 10px 0; font-size: 15px; }
 
-    .userbox { display: flex; align-items: center; gap: 10px; }
-    .userbox img { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }
-    .userbox span { font-size: 13px; font-weight: 600; }
-
-    .hero { padding: 86px 0 56px; }
+    /* ---------- Hero ---------- */
+    .hero { padding: 90px 0 54px; text-align: center; position: relative; }
     .hero-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 12px; border-radius: 999px;
-      background: rgba(79,140,255,.12); border: 1px solid rgba(79,140,255,.35);
-      color: #9db9ff; font-size: 12px; font-weight: 700; letter-spacing: .4px;
+      display: inline-flex; align-items: center; gap: 9px; padding: 7px 14px; border-radius: 999px;
+      background: var(--tint); border: 1px solid var(--tint-line); color: var(--text);
+      font-size: 12px; font-weight: 700; letter-spacing: .3px;
     }
-    .hero h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.06; letter-spacing: -.02em; margin: 18px 0 16px; }
-    .hero h1 span {
-      background: linear-gradient(135deg, var(--blue), var(--purple));
-      -webkit-background-clip: text; background-clip: text; color: transparent;
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 10px var(--blue); animation: pulse 1.8s infinite; }
+    @keyframes pulse { 50% { opacity: .35; } }
+    .hero h1 { font-size: clamp(32px, 6vw, 68px); line-height: 1.1; letter-spacing: -.025em; margin: 22px auto 18px; max-width: 940px; overflow-wrap: break-word; }
+    .grad { background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    [data-theme="neon"] .hero h1 { filter: drop-shadow(0 0 16px rgba(255,77,240,.35)); }
+    .hero p { color: var(--muted); font-size: clamp(15px, 2vw, 19px); max-width: 680px; margin: 0 auto 30px; }
+    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 860px; margin: 52px auto 0; }
+
+    /* ---------- Карточки с градиентной рамкой ---------- */
+    .panel {
+      border: 1px solid transparent; border-radius: 20px;
+      background:
+        linear-gradient(180deg, var(--card2), var(--card)) padding-box,
+        linear-gradient(160deg, var(--tint-line), var(--line) 45%) border-box;
+      transition: transform .25s, box-shadow .25s, background .25s;
     }
-    .hero p { color: var(--muted); font-size: 17px; max-width: 680px; margin: 0 0 26px; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-    .hero-stats {
-      display: flex; flex-wrap: wrap; gap: 28px;
-      margin-top: 42px; padding-top: 26px; border-top: 1px solid rgba(255,255,255,.06);
+    .hover:hover {
+      transform: translateY(-4px); box-shadow: var(--shadow);
+      background:
+        linear-gradient(180deg, var(--card2), var(--card)) padding-box,
+        linear-gradient(135deg, var(--blue), var(--purple)) border-box;
     }
-    .stat b { display: block; font-size: 24px; }
+    .stat { padding: 16px 10px; }
+    .stat b { display: block; font-size: 28px; line-height: 1.2; }
     .stat span { color: var(--muted); font-size: 13px; }
 
-    section { padding: 58px 0; }
-    .section-title { text-align: center; margin-bottom: 12px; }
-    .section-title h2 { font-size: clamp(26px, 3.2vw, 38px); margin: 0 0 10px; letter-spacing: -.02em; }
+    section { padding: 62px 0; scroll-margin-top: 60px; }
+    .section-title { text-align: center; }
+    .section-title h2 { font-size: clamp(25px, 3.4vw, 40px); line-height: 1.2; margin: 0 0 10px; letter-spacing: -.02em; }
     .section-title p { color: var(--muted); max-width: 620px; margin: 0 auto; font-size: 15px; }
 
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 16px; margin-top: 34px;
-    }
-    .card {
-      background: linear-gradient(180deg, var(--card2), var(--card));
-      border: 1px solid var(--line); border-radius: 18px; padding: 22px; transition: .25s;
-    }
-    .card:hover { border-color: rgba(79,140,255,.45); transform: translateY(-3px); box-shadow: 0 14px 38px rgba(0,0,0,.35); }
+    .grid, .steps, .docs { display: grid; gap: 16px; margin-top: 36px; }
+    .grid { grid-template-columns: repeat(4, 1fr); }
+    .steps, .docs { grid-template-columns: repeat(3, 1fr); }
+    .card, .step, .doc { padding: 22px; }
     .card-icon {
-      width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center;
-      font-size: 21px; background: rgba(79,140,255,.12);
-      border: 1px solid rgba(79,140,255,.25); margin-bottom: 14px;
+      width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center; font-size: 23px;
+      background: var(--grad); box-shadow: var(--btn-shadow); margin-bottom: 16px; transition: transform .25s;
     }
-    .card h3 { margin: 0 0 8px; font-size: 17px; }
-    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .card:hover .card-icon { transform: scale(1.08) rotate(-4deg); }
+    .card h3, .step h3, .doc h3 { margin: 0 0 8px; font-size: 17px; line-height: 1.35; }
+    .card p, .step p, .doc p { margin: 0; color: var(--muted); font-size: 14px; }
+    .step-num {
+      width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 14px;
+      background: var(--tint); border: 1px solid var(--tint-line); font-weight: 800;
+    }
+    .doc { display: flex; flex-direction: column; align-items: flex-start; }
+    .doc p { margin-bottom: 18px; flex: 1; }
 
-    .chat-examples { max-width: 760px; margin: 34px auto 0; display: flex; flex-direction: column; gap: 18px; }
-    .chat-msg { display: flex; gap: 12px; align-items: flex-start; }
+    /* ---------- Чат ---------- */
+    .chat { max-width: 760px; margin: 36px auto 0; padding: 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 18px; }
+    .chat-msg { display: flex; gap: 12px; align-items: flex-start; animation: pop .45s ease both; }
+    .chat-msg + .chat-msg { animation-delay: .25s; }
+    @keyframes pop { from { opacity: 0; transform: translateY(10px); } }
     .chat-avatar {
-      width: 42px; height: 42px; border-radius: 50%; overflow: hidden;
-      border: 1px solid var(--line); flex-shrink: 0; background: #1a2030;
+      width: 42px; height: 42px; flex: none; border-radius: 50%; overflow: hidden; border: 1px solid var(--line);
+      background: var(--card2); display: grid; place-items: center; font-size: 13px; font-weight: 700;
     }
     .chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .chat-wrap { flex: 1; min-width: 0; }
+    .chat-wrap { min-width: 0; }
     .chat-meta { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .chat-name { font-weight: 700; color: var(--text); }
-    .chat-tag {
-      font-size: 10px; font-weight: 700; background: var(--blue); color: #fff;
-      border-radius: 4px; padding: 1px 5px; margin-left: 5px;
+    .chat-tag { font-size: 10px; font-weight: 800; background: var(--grad); color: var(--on-accent); border-radius: 5px; padding: 2px 6px; margin-left: 6px; }
+    .chat-bubble { display: inline-block; background: var(--card2); border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; padding: 11px 14px; font-size: 14.5px; overflow-wrap: anywhere; }
+    .chat-bubble.bot { background: var(--tint); border-color: var(--tint-line); }
+
+    /* ---------- CTA и футер ---------- */
+    .cta { margin: 30px 0 70px; padding: 46px 24px; text-align: center; box-shadow: var(--shadow); }
+    .cta h2 { margin: 0 0 10px; font-size: clamp(24px, 3vw, 36px); line-height: 1.2; }
+    .cta p { color: var(--muted); margin: 0 auto 24px; max-width: 560px; }
+    .footer { border-top: 1px solid var(--line); padding: 42px 0 28px; color: var(--muted); font-size: 14px; }
+    .footer-cols { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 28px; }
+    .footer h4 { margin: 0 0 12px; color: var(--text); font-size: 14px; }
+    .footer ul { list-style: none; margin: 0; padding: 0; }
+    .footer li { margin-bottom: 8px; }
+    .footer li a { color: var(--muted); }
+    .footer li a:hover { color: var(--blue); }
+    .copyright { border-top: 1px solid var(--line); margin-top: 26px; padding-top: 18px; font-size: 13px; }
+
+    /* ---------- Появление ---------- */
+    .js .reveal { opacity: 0; translate: 0 26px; transition: opacity .6s ease, translate .6s ease, transform .25s, box-shadow .25s; }
+    .js .reveal.visible { opacity: 1; translate: 0 0; }
+
+    /* ---------- Адаптив ---------- */
+    @media (max-width: 1279px) {
+      .userbox .label-wide { display: none; }
+      .userbox .collapse { width: 36px; padding: 0; }
     }
-    .chat-bubble {
-      background: var(--card2); border: 1px solid var(--line);
-      border-radius: 12px; padding: 10px 13px; font-size: 14.5px;
-    }
-    .chat-bubble.bot { border-color: rgba(79,140,255,.4); }
-
-    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 34px; }
-    .step { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
-    .step-num {
-      width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
-      background: rgba(139,92,246,.15); border: 1px solid rgba(139,92,246,.35);
-      color: #c4b5fd; font-weight: 800; margin-bottom: 12px;
-    }
-    .step h3 { margin: 0 0 6px; font-size: 16px; }
-    .step p { margin: 0; color: var(--muted); font-size: 13.5px; }
-
-    .docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 34px; }
-    .doc { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
-    .doc h3 { margin: 0 0 8px; font-size: 18px; }
-    .doc p { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
-    .doc a { font-weight: 700; }
-
-    .cta {
-      margin: 30px 0 70px;
-      background:
-        radial-gradient(600px 300px at 20% 0%, rgba(79,140,255,.18), transparent 60%),
-        radial-gradient(600px 300px at 80% 100%, rgba(139,92,246,.18), transparent 60%),
-        var(--card);
-      border: 1px solid var(--line); border-radius: 24px; padding: 42px 26px; text-align: center;
-    }
-    .cta h2 { margin: 0 0 10px; font-size: clamp(24px, 3vw, 34px); }
-    .cta p { color: var(--muted); margin: 0 auto 22px; max-width: 560px; }
-
-    .footer { border-top: 1px solid rgba(255,255,255,.06); padding: 26px 0 40px; color: var(--muted); font-size: 13px; }
-    .footer-inner { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: center; }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
-
-    @media (max-width: 820px) {
+    @media (max-width: 1100px) {
       .nav { display: none; }
-      .header-inner { height: auto; min-height: 58px; padding: 10px 0; flex-wrap: wrap; row-gap: 8px; }
+      .burger { display: inline-flex; }
+      .mobile-menu.open { display: block; }
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 820px) {
+      .container { padding: 0 14px; }
+      .header-inner { min-height: 58px; flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }
       .logo { font-size: 14px; gap: 8px; }
-      .logo-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
-      .btn { padding: 8px 12px; font-size: 12px; border-radius: 10px; }
-      .userbox { gap: 6px; }
-      .userbox img { width: 26px; height: 26px; }
-      .userbox span { font-size: 12px; }
-      .hero { padding: 58px 0 40px; }
-      .hero-stats { gap: 18px; }
+      .logo-mark { width: 30px; height: 30px; }
+      .userbox { margin-left: auto; }
+      .userbox .admin-link, .profile-name { display: none; }
+      .hero { padding: 48px 0 32px; }
+      .hero-stats { grid-template-columns: repeat(2, 1fr); margin-top: 36px; }
+      section { padding: 42px 0; }
+      .grid, .steps, .docs, .footer-cols { grid-template-columns: 1fr; }
+      .chat { padding: 14px; }
+    }
+    @media (max-width: 480px) {
+      .logo-text { display: none; }
+      .userbox { gap: 5px; }
+      .userbox .login-label { display: none; }
+      .userbox .login { width: 36px; padding: 0; }
+      .hero-actions .btn, .cta .btn { width: 100%; white-space: normal; text-align: center; }
+      .chat-avatar { width: 32px; height: 32px; font-size: 11px; }
+      .chat-msg { gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+      .js .reveal { opacity: 1; translate: 0 0; }
     }
   </style>
 </head>
 <body>
 
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6.5A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  </svg>
+
+  <a class="skip" href="#main" data-i18n="skip">К содержимому</a>
+
   <header class="header">
     <div class="container header-inner">
-      <div class="logo"><div class="logo-mark">O</div><span>Ozogin AI</span></div>
-      <nav class="nav">
-        <a href="#examples">Пример</a>
-        <a href="#features">Функции</a>
-        <a href="#docs">Документы</a>
-        <a href="/users">Люди</a>
-        <a href="/exam">Экзамен</a>
+      <a class="logo" href="/" aria-label="Ozogin AI"><span class="logo-mark">O</span><span class="logo-text">Ozogin AI</span></a>
+      <nav class="nav" aria-label="Меню" data-i18n-aria="menu">
+        <a href="#examples" data-i18n="nav_examples">Пример</a>
+        <a href="#features" data-i18n="nav_features">Функции</a>
+        <a href="#docs" data-i18n="nav_docs">Документы</a>
+        <a href="/users" data-i18n="nav_people">Люди</a>
+        <a href="/exam" data-i18n="nav_exam">Экзамен</a>
       </nav>
       <div class="userbox">
+        <label class="lang">
+          <svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg>
+          <select id="langSelect" aria-label="Язык" data-i18n-aria="lang_label">
+            <option value="ru" title="Русский">RU</option>
+            <option value="en" title="English">EN</option>
+            <option value="zh" title="中文">ZH</option>
+            <option value="kk" title="Қазақша">KK</option>
+            <option value="uk" title="Українська">UK</option>
+            <option value="tr" title="Türkçe">TR</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-ghost btn-sm btn-icon" id="themeBtn" aria-label="Сменить тему">
+          <svg class="ico" aria-hidden="true"><use id="themeIcon" href="#i-moon"/></svg>
+        </button>
         {% if user %}
-          <a href="/profile" style="display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none;">
-            {% if user.avatar %}<img src="{{ user.avatar }}" alt="">{% endif %}
-            <span>{{ user.global_name or user.username }}</span>
+          <a class="profile-link" href="/profile" aria-label="{{ user.global_name or user.username }}">
+            {% if user.avatar %}<img src="{{ user.avatar }}" alt="">{% else %}<span class="fallback" aria-hidden="true">{{ (user.global_name or user.username or '?')[:1] }}</span>{% endif %}
+            <span class="profile-name">{{ user.global_name or user.username }}</span>
           </a>
-          {% if user.can_manage_roles %}<a href="/admin/roles">Роли</a>{% endif %}
-          {% if user.can_manage_blacklist %}<a href="/admin/blacklist">ЧС</a>{% endif %}
-          <a class="btn btn-ghost" href="/logout">Выйти</a>
+          {% if user.can_manage_roles %}
+          <a class="btn btn-ghost btn-sm collapse admin-link" href="/admin/roles" aria-label="Роли" data-i18n-aria="roles">
+            <svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span class="label-wide" data-i18n="roles">Роли</span>
+          </a>
+          {% endif %}
+          {% if user.can_manage_blacklist %}
+          <a class="btn btn-ghost btn-sm collapse admin-link" href="/admin/blacklist" aria-label="ЧС" data-i18n-aria="blacklist">
+            <svg class="ico" aria-hidden="true"><use href="#i-ban"/></svg><span class="label-wide" data-i18n="blacklist">ЧС</span>
+          </a>
+          {% endif %}
+          <a class="btn btn-ghost btn-sm collapse" href="/logout" aria-label="Выйти" data-i18n-aria="logout">
+            <svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span class="label-wide" data-i18n="logout">Выйти</span>
+          </a>
         {% else %}
-          <a class="btn btn-primary" href="/login">Войти через Discord</a>
+          <a class="btn btn-primary btn-sm login" href="/login" aria-label="Войти через Discord" data-i18n-aria="login">
+            <svg class="ico" aria-hidden="true"><use href="#i-login"/></svg><span class="login-label" data-i18n="login_short">Войти</span>
+          </a>
         {% endif %}
+        <button type="button" class="btn btn-ghost btn-sm btn-icon burger" id="burger" aria-label="Меню" data-i18n-aria="menu" aria-expanded="false" aria-controls="mobileMenu">
+          <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
       </div>
     </div>
+    <nav class="container mobile-menu" id="mobileMenu">
+      <a href="#examples" data-i18n="nav_examples">Пример</a>
+      <a href="#features" data-i18n="nav_features">Функции</a>
+      <a href="#docs" data-i18n="nav_docs">Документы</a>
+      <a href="/users" data-i18n="nav_people">Люди</a>
+      <a href="/exam" data-i18n="nav_exam">Экзамен</a>
+      {% if user and user.can_manage_roles %}<a href="/admin/roles" data-i18n="roles">Роли</a>{% endif %}
+      {% if user and user.can_manage_blacklist %}<a href="/admin/blacklist" data-i18n="blacklist">ЧС</a>{% endif %}
+    </nav>
   </header>
 
+  <main id="main">
   <section class="hero">
     <div class="container">
-      <span class="hero-badge">Beta · v8.9.18 · Arizona RP (Tucson)</span>
-      <h1>Помощник, который <span>знает правила</span> и отвечает как живой</h1>
-      <p>Ozogin AI — Discord-бот для Arizona RP (Tucson): правила, экзамены, картинки, голос, погода и гифки.</p>
+      <span class="hero-badge"><span class="dot" aria-hidden="true"></span><span data-i18n="badge">Beta · v8.9.18 · Arizona RP (Tucson)</span></span>
+      <h1><span data-i18n="h1_before">Помощник, который </span><span class="grad" data-i18n="h1_accent">знает правила</span><span data-i18n="h1_after"> и отвечает как живой</span></h1>
+      <p data-i18n="hero_sub">Ozogin AI — Discord-бот для Arizona RP (Tucson): правила, экзамены, картинки, голос, погода и гифки.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="#examples">Пример</a>
-        <a class="btn btn-ghost" href="#features">Функции</a>
+        <a class="btn btn-primary btn-lg" href="#examples"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><span data-i18n="btn_example">Посмотреть пример</span></a>
+        <a class="btn btn-ghost btn-lg" href="#features"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span data-i18n="btn_features">Все функции</span></a>
       </div>
       <div class="hero-stats">
-        <div class="stat"><b>8+</b><span>модулей</span></div>
-        <div class="stat"><b>15</b><span>вопросов в экзамене</span></div>
-        <div class="stat"><b>24/7</b><span>в личных сообщениях</span></div>
-        <div class="stat"><b>RU/EN</b><span>языки</span></div>
+        <div class="stat panel hover"><b class="grad">8+</b><span data-i18n="stat_modules">модулей</span></div>
+        <div class="stat panel hover"><b class="grad">15</b><span data-i18n="stat_questions">вопросов в экзамене</span></div>
+        <div class="stat panel hover"><b class="grad">24/7</b><span data-i18n="stat_dm">в личных сообщениях</span></div>
+        <div class="stat panel hover"><b class="grad">RU/EN</b><span data-i18n="stat_langs">языки бота</span></div>
       </div>
     </div>
   </section>
 
   <section id="examples">
-    <div class="container">
+    <div class="container reveal">
       <div class="section-title">
-        <h2>Как это выглядит в чате</h2>
-        <p>Пример диалога: обнови страницу — вопрос и ответ сменятся.</p>
+        <h2 data-i18n="ex_title">Как это выглядит в чате</h2>
+        <p data-i18n="ex_sub">Пример диалога: обнови страницу — вопрос и ответ сменятся.</p>
       </div>
-      <div class="chat-examples" id="chatExample"></div>
+      <div class="chat panel" id="chatExample"></div>
     </div>
   </section>
 
   <section id="features">
     <div class="container">
-      <div class="section-title">
-        <h2>Функции и модули</h2>
-        <p>Каждый модуль можно использовать отдельно.</p>
+      <div class="section-title reveal">
+        <h2 data-i18n="f_title">Функции и модули</h2>
+        <p data-i18n="f_sub">Каждый модуль можно использовать отдельно.</p>
       </div>
       <div class="grid">
-        <div class="card"><div class="card-icon">📚</div><h3>Правила Arizona RP</h3><p>Лидеры, замы, МЗ, МЮ, ФД, МО, СМИ, Правительство.</p></div>
-        <div class="card"><div class="card-icon">🧠</div><h3>Экзамены</h3><p>15 вопросов + РП-ситуация по сфере и роли.</p></div>
-        <div class="card"><div class="card-icon">🖼️</div><h3>Картинки</h3><p>Разбирает скриншоты и мемы.</p></div>
-        <div class="card"><div class="card-icon">🎙️</div><h3>Голос</h3><p>Распознаёт голосовые и отвечает текстом.</p></div>
-        <div class="card"><div class="card-icon">🌤️</div><h3>Погода</h3><p>Погода в любом городе.</p></div>
-        <div class="card"><div class="card-icon">🎲</div><h3>Гифки</h3><p>Коты, мемы, смех, facepalm.</p></div>
-        <div class="card"><div class="card-icon">🚫</div><h3>Чёрный список</h3><p>Нарушителей в ЧС — бот игнорирует.</p></div>
-        <div class="card"><div class="card-icon">💬</div><h3>Память</h3><p>Помнит контекст, сброс — /reset.</p></div>
+        <div class="card panel hover reveal"><div class="card-icon" aria-hidden="true">📚</div><h3 data-i18n="f1_t">Правила Arizona RP</h3><p data-i18n="f1_d">Лидеры, замы, МЗ, МЮ, ФД, МО, СМИ, Правительство.</p></div>
+        <div class="card panel hover reveal"><div class="card-icon" aria-hidden="true">🧠</div><h3 data-i18n="f2_t">Экзамены</h3><p data-i18n="f2_d">15 вопросов + РП-ситуация по сфере и роли.</p></div>
+        <div class="card panel hover reveal"><div class="card-icon" aria-hidden="true">🖼️</div><h3 data-i18n="f3_t">Картинки</h3><p data-i18n="f3_d">Разбирает скриншоты и мемы.</p></div>
+        <div class="card panel hover reveal"><div class="card-icon" aria-hidden="true">🎙️</div><h3 data-i18n="f4_t">Голос</h3><p data-i18n="f4_d">Распознаёт голосовые и отвечает текстом.</p></div>
+        <div class="card panel hover reveal"><div class="card-icon" aria-hidden="true">🌤️</div><h3 data-i18n="f5_t">Погода</h3><p data-i18n="f5_d">Погода в любом городе.</p></div>
+        <div class="card panel hover reveal"><div class="card-icon" aria-hidden="true">🎲</div><h3 data-i18n="f6_t">Гифки</h3><p data-i18n="f6_d">Коты, мемы, смех, facepalm.</p></div>
+        <div class="card panel hover reveal"><div class="card-icon" aria-hidden="true">🚫</div><h3 data-i18n="f7_t">Чёрный список</h3><p data-i18n="f7_d">Нарушителей в ЧС — бот игнорирует.</p></div>
+        <div class="card panel hover reveal"><div class="card-icon" aria-hidden="true">💬</div><h3 data-i18n="f8_t">Память</h3><p data-i18n="f8_d">Помнит контекст, сброс — /reset.</p></div>
       </div>
     </div>
   </section>
 
   <section id="how">
     <div class="container">
-      <div class="section-title"><h2>Как начать</h2><p>Три шага — и бот отвечает.</p></div>
+      <div class="section-title reveal"><h2 data-i18n="how_title">Как начать</h2><p data-i18n="how_sub">Три шага — и бот отвечает.</p></div>
       <div class="steps">
-        <div class="step"><div class="step-num">1</div><h3>Добавь на сервер</h3><p>Нажми «Добавить в Discord» и выбери сервер.</p></div>
-        <div class="step"><div class="step-num">2</div><h3>Напиши в ЛС</h3><p>В личке отвечает всегда.</p></div>
-        <div class="step"><div class="step-num">3</div><h3>Вызови /exam</h3><p>Сгенерируй экзамен по сфере и роли.</p></div>
+        <div class="step panel hover reveal"><div class="step-num">1</div><h3 data-i18n="s1_t">Добавь на сервер</h3><p data-i18n="s1_d">Нажми «Добавить в Discord» и выбери сервер.</p></div>
+        <div class="step panel hover reveal"><div class="step-num">2</div><h3 data-i18n="s2_t">Напиши в ЛС</h3><p data-i18n="s2_d">В личке отвечает всегда.</p></div>
+        <div class="step panel hover reveal"><div class="step-num">3</div><h3 data-i18n="s3_t">Вызови /exam</h3><p data-i18n="s3_d">Сгенерируй экзамен по сфере и роли.</p></div>
       </div>
     </div>
   </section>
 
   <section id="docs">
     <div class="container">
-      <div class="section-title"><h2>Документы</h2><p>Политика и условия — на сайте.</p></div>
+      <div class="section-title reveal"><h2 data-i18n="docs_title">Документы</h2><p data-i18n="docs_sub">Политика и условия — на сайте.</p></div>
       <div class="docs">
-        <div class="doc">
-          <h3>Политика конфиденциальности</h3>
-          <p>Какие данные обрабатываются, как хранятся и передаются, права пользователей, 152-ФЗ.</p>
-          <a href="/privacy">Открыть политику →</a>
+        <div class="doc panel hover reveal">
+          <h3 data-i18n="privacy_t">Политика конфиденциальности</h3>
+          <p data-i18n="privacy_d">Какие данные обрабатываются, как хранятся и передаются, права пользователей, 152-ФЗ.</p>
+          <a class="btn btn-ghost btn-sm" href="/privacy"><span data-i18n="privacy_open">Открыть политику</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
-        <div class="doc">
-          <h3>Условия использования</h3>
-          <p>Правила работы с ботом, ограничения, ответственность.</p>
-          <a href="/terms">Открыть условия →</a>
+        <div class="doc panel hover reveal">
+          <h3 data-i18n="terms_t">Условия использования</h3>
+          <p data-i18n="terms_d">Правила работы с ботом, ограничения, ответственность.</p>
+          <a class="btn btn-ghost btn-sm" href="/terms"><span data-i18n="terms_open">Открыть условия</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
-        <div class="doc">
-          <h3>Экзамен</h3>
-          <p>Страница экзамена с вопросами и счётом 0–15.</p>
-          <a href="/exam">Открыть →</a>
+        <div class="doc panel hover reveal">
+          <h3 data-i18n="nav_exam">Экзамен</h3>
+          <p data-i18n="exam_d">Страница экзамена с вопросами и счётом 0–15.</p>
+          <a class="btn btn-ghost btn-sm" href="/exam"><span data-i18n="open">Открыть</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
       </div>
     </div>
   </section>
 
   <div class="container">
-    <div class="cta">
-      <h2>Попробуй Ozogin AI</h2>
-      <p>Бета. Нашёл баг или хочешь фичу — напиши создателю в Discord.</p>
-      <a class="btn btn-primary" href="https://discord.com" target="_blank" rel="noopener">Добавить в Discord</a>
+    <div class="cta panel reveal">
+      <h2 data-i18n="cta_title">Попробуй Ozogin AI</h2>
+      <p data-i18n="cta_text">Бета. Нашёл баг или хочешь фичу — напиши создателю в Discord.</p>
+      <a class="btn btn-primary btn-lg" href="https://discord.com" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="cta_btn">Добавить в Discord</span></a>
     </div>
   </div>
+  </main>
 
   <footer class="footer">
-    <div class="container footer-inner">
-      <div>Ozogin AI (Beta) v8.9.18 · Создатель: Bogdan Ozogin (@bozogin)</div>
-      <div class="footer-links">
-        <a href="/privacy">Политика</a>
-        <a href="/terms">Условия</a>
-        <a href="/users">Люди</a>
-        <a href="/exam">Экзамен</a>
+    <div class="container">
+      <div class="footer-cols">
+        <div>
+          <div class="logo" style="margin-bottom:12px;"><span class="logo-mark">O</span><span>Ozogin AI</span></div>
+          <div data-i18n="foot_about">Discord-помощник для Arizona RP (Tucson).</div>
+        </div>
+        <div>
+          <h4 data-i18n="foot_site">Сайт</h4>
+          <ul>
+            <li><a href="#features" data-i18n="nav_features">Функции</a></li>
+            <li><a href="/users" data-i18n="nav_people">Люди</a></li>
+            <li><a href="/exam" data-i18n="nav_exam">Экзамен</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 data-i18n="nav_docs">Документы</h4>
+          <ul>
+            <li><a href="/privacy" data-i18n="foot_privacy">Политика</a></li>
+            <li><a href="/terms" data-i18n="foot_terms">Условия</a></li>
+          </ul>
+        </div>
       </div>
+      <div class="copyright">© Ozogin AI (Beta) v8.9.18 · <span data-i18n="creator_label">Создатель</span>: Bogdan Ozogin (@bozogin)</div>
     </div>
   </footer>
 
   <script>
-    const EXAMPLES = [
-      { q: "Какой минимальный счёт казны у мэрии и что будет лидеру, если зам уйдёт раньше 15 дней?", a: "Правительство не регламентируется. ГЦЛ — мин. 200 млн, норма 300 млн, макс. 400 млн. Если зам уйдёт раньше 15 дней — лидеру предупреждение. Следи за замами, братан 😎" },
-      { q: "Что запрещено лидеру и заму по правилам ГОС?", a: "Неадекват, маты, слив казны, продажа рангов, АФК без Esc, нападение на военку без РП-причины. Плюс норма онлайна 2 часа в сутки / 21 в неделю." },
-      { q: "На какие посты после тушения пожара должен ехать пожарный?", a: "Пост гетто, мост ЛВ–РК и парковка пожарного департамента. Всё по регламенту ФД." },
-      { q: "Скинь мем / гифку с котом", a: "[отправляет GIF с котом] Держи, пушистый заряд позитива 🐱" },
-      { q: "Какая погода в Краснодаре?", a: "🌤️ Сейчас в Краснодаре: переменная облачность, 1°C (ощущается как −2°C), ветер 12 км/ч, влажность 93%." },
-      { q: "Напиши код на Python для парсера", a: "С кодом не помогаю, братан. Это не моя тема 🤷‍♂️" },
-      { q: "/exam Правительство лидер — 15 вопросов и РП-ситуация", a: "Готово: 15 вопросов по правилам Правительства + РП-ситуация «Пожар на СФАЭС: что делать лидеру». Ссылка на экзамен — в личке. Удачи, не спались 😉" },
-      { q: "Кто я и какие у меня роли?", a: "Ты — Bogdan Ozogin, ID 1111... У тебя роли: Лидер, Следящий. Доступ: /bl_list, /exam_menu." },
-      { q: "Добавь нарушителя в ЧС и покажи список", a: "Пользователь 1234... добавлен в ЧС (причина: спам). Текущий ЧС: 3 записи. Список — /bl_list." },
-      { q: "Помоги с РП-ситуацией: зам лидера ушёл раньше 15 дней", a: "По регламенту: лидеру предупреждение. Зафиксируй дату ухода, проверь, кто замещал, и подготовь отчёт следящему. Не тяни — сроки важны." },
-      { q: "Что такое /reset и что он делает?", a: "/reset очищает историю диалога (контекст в памяти). Полезно, если я начал путаться или ты сменил тему." },
-      { q: "Отправь голосовое — расшифруй", a: "Голосовое получил, распознал: «Проверь, пожалуйста, правила ФД по постам». Отвечаю: посты — гетто, мост ЛВ–РК, парковка ФД." }
-    ];
+    const TRANSLATIONS = {
+      ru: {
+        doc_title: "Ozogin AI — Discord-помощник Arizona RP (Tucson)",
+        skip: "К содержимому", menu: "Меню", lang_label: "Язык",
+        theme_label: "Тема", theme_dark: "Тёмная", theme_light: "Светлая", theme_neon: "Неон",
+        nav_examples: "Пример", nav_features: "Функции", nav_docs: "Документы", nav_people: "Люди", nav_exam: "Экзамен",
+        roles: "Роли", blacklist: "ЧС", logout: "Выйти", login: "Войти через Discord", login_short: "Войти",
+        badge: "Beta · v8.9.18 · Arizona RP (Tucson)",
+        h1_before: "Помощник, который ", h1_accent: "знает правила", h1_after: " и отвечает как живой",
+        hero_sub: "Ozogin AI — Discord-бот для Arizona RP (Tucson): правила, экзамены, картинки, голос, погода и гифки.",
+        btn_example: "Посмотреть пример", btn_features: "Все функции",
+        stat_modules: "модулей", stat_questions: "вопросов в экзамене", stat_dm: "в личных сообщениях", stat_langs: "языки бота",
+        ex_title: "Как это выглядит в чате", ex_sub: "Пример диалога: обнови страницу — вопрос и ответ сменятся.",
+        creator: "создатель", bot_tag: "БОТ",
+        f_title: "Функции и модули", f_sub: "Каждый модуль можно использовать отдельно.",
+        f1_t: "Правила Arizona RP", f1_d: "Лидеры, замы, МЗ, МЮ, ФД, МО, СМИ, Правительство.",
+        f2_t: "Экзамены", f2_d: "15 вопросов + РП-ситуация по сфере и роли.",
+        f3_t: "Картинки", f3_d: "Разбирает скриншоты и мемы.",
+        f4_t: "Голос", f4_d: "Распознаёт голосовые и отвечает текстом.",
+        f5_t: "Погода", f5_d: "Погода в любом городе.",
+        f6_t: "Гифки", f6_d: "Коты, мемы, смех, facepalm.",
+        f7_t: "Чёрный список", f7_d: "Нарушителей в ЧС — бот игнорирует.",
+        f8_t: "Память", f8_d: "Помнит контекст, сброс — /reset.",
+        how_title: "Как начать", how_sub: "Три шага — и бот отвечает.",
+        s1_t: "Добавь на сервер", s1_d: "Нажми «Добавить в Discord» и выбери сервер.",
+        s2_t: "Напиши в ЛС", s2_d: "В личке отвечает всегда.",
+        s3_t: "Вызови /exam", s3_d: "Сгенерируй экзамен по сфере и роли.",
+        docs_title: "Документы", docs_sub: "Политика и условия — на сайте.",
+        privacy_t: "Политика конфиденциальности", privacy_d: "Какие данные обрабатываются, как хранятся и передаются, права пользователей, 152-ФЗ.", privacy_open: "Открыть политику",
+        terms_t: "Условия использования", terms_d: "Правила работы с ботом, ограничения, ответственность.", terms_open: "Открыть условия",
+        exam_d: "Страница экзамена с вопросами и счётом 0–15.", open: "Открыть",
+        cta_title: "Попробуй Ozogin AI", cta_text: "Бета. Нашёл баг или хочешь фичу — напиши создателю в Discord.", cta_btn: "Добавить в Discord",
+        foot_about: "Discord-помощник для Arizona RP (Tucson).", foot_site: "Сайт", foot_privacy: "Политика", foot_terms: "Условия", creator_label: "Создатель"
+      },
+      en: {
+        doc_title: "Ozogin AI — Discord assistant for Arizona RP (Tucson)",
+        skip: "Skip to content", menu: "Menu", lang_label: "Language",
+        theme_label: "Theme", theme_dark: "Dark", theme_light: "Light", theme_neon: "Neon",
+        nav_examples: "Example", nav_features: "Features", nav_docs: "Documents", nav_people: "People", nav_exam: "Exam",
+        roles: "Roles", blacklist: "Blacklist", logout: "Log out", login: "Log in with Discord", login_short: "Log in",
+        badge: "Beta · v8.9.18 · Arizona RP (Tucson)",
+        h1_before: "An assistant that ", h1_accent: "knows the rules", h1_after: " and talks like a human",
+        hero_sub: "Ozogin AI is a Discord bot for Arizona RP (Tucson): rules, exams, images, voice, weather and GIFs.",
+        btn_example: "See an example", btn_features: "All features",
+        stat_modules: "modules", stat_questions: "exam questions", stat_dm: "in direct messages", stat_langs: "bot languages",
+        ex_title: "How it looks in chat", ex_sub: "A sample dialogue: reload the page to get another question and answer.",
+        creator: "creator", bot_tag: "BOT",
+        f_title: "Features and modules", f_sub: "Each module works on its own.",
+        f1_t: "Arizona RP rules", f1_d: "Leaders, deputies, Health, Justice, Fire Dept, Defense, Media, Government.",
+        f2_t: "Exams", f2_d: "15 questions plus an RP scenario for your sector and role.",
+        f3_t: "Images", f3_d: "Reads screenshots and memes.",
+        f4_t: "Voice", f4_d: "Transcribes voice messages and replies in text.",
+        f5_t: "Weather", f5_d: "Weather in any city.",
+        f6_t: "GIFs", f6_d: "Cats, memes, laughs, facepalms.",
+        f7_t: "Blacklist", f7_d: "The bot ignores blacklisted offenders.",
+        f8_t: "Memory", f8_d: "Keeps context, reset with /reset.",
+        how_title: "Getting started", how_sub: "Three steps and the bot replies.",
+        s1_t: "Add it to your server", s1_d: "Press “Add to Discord” and pick a server.",
+        s2_t: "Send a DM", s2_d: "It always answers in direct messages.",
+        s3_t: "Run /exam", s3_d: "Generate an exam for a sector and role.",
+        docs_title: "Documents", docs_sub: "The policy and terms are on the site (in Russian).",
+        privacy_t: "Privacy Policy", privacy_d: "What data is processed, how it is stored and shared, user rights, Federal Law 152-FZ. In Russian.", privacy_open: "Open the policy",
+        terms_t: "Terms of Use", terms_d: "Rules for using the bot, limitations, liability. In Russian.", terms_open: "Open the terms",
+        exam_d: "The exam page with questions and a 0–15 score.", open: "Open",
+        cta_title: "Try Ozogin AI", cta_text: "Beta. Found a bug or want a feature? Message the creator on Discord.", cta_btn: "Add to Discord",
+        foot_about: "Discord assistant for Arizona RP (Tucson).", foot_site: "Site", foot_privacy: "Privacy", foot_terms: "Terms", creator_label: "Creator"
+      },
+      zh: {
+        doc_title: "Ozogin AI — Arizona RP (Tucson) 的 Discord 助手",
+        skip: "跳到正文", menu: "菜单", lang_label: "语言",
+        theme_label: "主题", theme_dark: "深色", theme_light: "浅色", theme_neon: "霓虹",
+        nav_examples: "示例", nav_features: "功能", nav_docs: "文档", nav_people: "成员", nav_exam: "考试",
+        roles: "角色", blacklist: "黑名单", logout: "退出", login: "使用 Discord 登录", login_short: "登录",
+        badge: "测试版 · v8.9.18 · Arizona RP (Tucson)",
+        h1_before: "一个", h1_accent: "熟悉规则", h1_after: "、像真人一样回答的助手",
+        hero_sub: "Ozogin AI 是面向 Arizona RP (Tucson) 的 Discord 机器人：规则、考试、图片、语音、天气和动图。",
+        btn_example: "查看示例", btn_features: "全部功能",
+        stat_modules: "个模块", stat_questions: "道考试题", stat_dm: "私信随时回复", stat_langs: "机器人语言",
+        ex_title: "聊天中的效果", ex_sub: "对话示例：刷新页面即可更换问题和回答。",
+        creator: "创建者", bot_tag: "机器人",
+        f_title: "功能与模块", f_sub: "每个模块都可以单独使用。",
+        f1_t: "Arizona RP 规则", f1_d: "领导、副手、卫生部、司法部、消防局、国防部、媒体、政府。",
+        f2_t: "考试", f2_d: "按部门和职务生成 15 道题加一个 RP 情景。",
+        f3_t: "图片", f3_d: "识别截图和表情包。",
+        f4_t: "语音", f4_d: "识别语音消息并用文字回复。",
+        f5_t: "天气", f5_d: "查询任意城市的天气。",
+        f6_t: "动图", f6_d: "猫咪、表情包、大笑、捂脸。",
+        f7_t: "黑名单", f7_d: "机器人会忽略黑名单中的违规者。",
+        f8_t: "记忆", f8_d: "记住上下文，用 /reset 清除。",
+        how_title: "如何开始", how_sub: "三步即可让机器人回复。",
+        s1_t: "添加到服务器", s1_d: "点击“添加到 Discord”并选择服务器。",
+        s2_t: "发送私信", s2_d: "私信中随时回复。",
+        s3_t: "输入 /exam", s3_d: "按部门和职务生成考试。",
+        docs_title: "文档", docs_sub: "隐私政策和使用条款见本站（俄语）。",
+        privacy_t: "隐私政策", privacy_d: "处理哪些数据、如何存储和传输、用户权利、俄罗斯第 152-FZ 号联邦法。俄语版本。", privacy_open: "查看政策",
+        terms_t: "使用条款", terms_d: "机器人的使用规则、限制和责任。俄语版本。", terms_open: "查看条款",
+        exam_d: "考试页面，包含题目和 0–15 的得分。", open: "打开",
+        cta_title: "试试 Ozogin AI", cta_text: "测试版。发现问题或想要新功能？在 Discord 上联系创建者。", cta_btn: "添加到 Discord",
+        foot_about: "Arizona RP (Tucson) 的 Discord 助手。", foot_site: "网站", foot_privacy: "隐私政策", foot_terms: "使用条款", creator_label: "创建者"
+      },
+      kk: {
+        doc_title: "Ozogin AI — Arizona RP (Tucson) үшін Discord-көмекші",
+        skip: "Мазмұнға өту", menu: "Мәзір", lang_label: "Тіл",
+        theme_label: "Тақырып", theme_dark: "Қараңғы", theme_light: "Жарық", theme_neon: "Неон",
+        nav_examples: "Мысал", nav_features: "Мүмкіндіктер", nav_docs: "Құжаттар", nav_people: "Адамдар", nav_exam: "Емтихан",
+        roles: "Рөлдер", blacklist: "Қара тізім", logout: "Шығу", login: "Discord арқылы кіру", login_short: "Кіру",
+        badge: "Beta · v8.9.18 · Arizona RP (Tucson)",
+        h1_before: "", h1_accent: "Ережелерді білетін", h1_after: " және тірі адамдай жауап беретін көмекші",
+        hero_sub: "Ozogin AI — Arizona RP (Tucson) үшін Discord-бот: ережелер, емтихандар, суреттер, дауыс, ауа райы және гифкалар.",
+        btn_example: "Мысалды көру", btn_features: "Барлық мүмкіндіктер",
+        stat_modules: "модуль", stat_questions: "емтихан сұрағы", stat_dm: "жеке хабарламаларда", stat_langs: "бот тілдері",
+        ex_title: "Чатта қалай көрінеді", ex_sub: "Диалог мысалы: бетті жаңартсаңыз, сұрақ пен жауап ауысады.",
+        creator: "жасаушы", bot_tag: "БОТ",
+        f_title: "Мүмкіндіктер мен модульдер", f_sub: "Әр модульді бөлек пайдалануға болады.",
+        f1_t: "Arizona RP ережелері", f1_d: "Лидерлер, орынбасарлар, ДСМ, ӘдМ, өрт сөндіру, ҚМ, БАҚ, Үкімет.",
+        f2_t: "Емтихандар", f2_d: "Сала мен рөл бойынша 15 сұрақ және РП-жағдай.",
+        f3_t: "Суреттер", f3_d: "Скриншоттар мен мемдерді талдайды.",
+        f4_t: "Дауыс", f4_d: "Дауыстық хабарламаны танып, мәтінмен жауап береді.",
+        f5_t: "Ауа райы", f5_d: "Кез келген қаладағы ауа райы.",
+        f6_t: "Гифкалар", f6_d: "Мысықтар, мемдер, күлкі, facepalm.",
+        f7_t: "Қара тізім", f7_d: "Қара тізімдегі тәртіп бұзушыларды бот елемейді.",
+        f8_t: "Жады", f8_d: "Контексті есте сақтайды, тазалау — /reset.",
+        how_title: "Қалай бастау керек", how_sub: "Үш қадам — және бот жауап береді.",
+        s1_t: "Серверге қосыңыз", s1_d: "«Discord-қа қосу» түймесін басып, серверді таңдаңыз.",
+        s2_t: "Жеке хабарлама жазыңыз", s2_d: "Жеке чатта әрқашан жауап береді.",
+        s3_t: "/exam шақырыңыз", s3_d: "Сала мен рөл бойынша емтихан жасаңыз.",
+        docs_title: "Құжаттар", docs_sub: "Саясат пен шарттар сайтта (орыс тілінде).",
+        privacy_t: "Құпиялылық саясаты", privacy_d: "Қандай деректер өңделеді, қалай сақталады және беріледі, пайдаланушы құқықтары, 152-ФЗ. Орыс тілінде.", privacy_open: "Саясатты ашу",
+        terms_t: "Пайдалану шарттары", terms_d: "Ботпен жұмыс ережелері, шектеулер, жауапкершілік. Орыс тілінде.", terms_open: "Шарттарды ашу",
+        exam_d: "Сұрақтары мен 0–15 ұпайы бар емтихан беті.", open: "Ашу",
+        cta_title: "Ozogin AI-ды байқап көріңіз", cta_text: "Бета. Қате таптыңыз ба немесе жаңа мүмкіндік керек пе — Discord-та жасаушыға жазыңыз.", cta_btn: "Discord-қа қосу",
+        foot_about: "Arizona RP (Tucson) үшін Discord-көмекші.", foot_site: "Сайт", foot_privacy: "Саясат", foot_terms: "Шарттар", creator_label: "Жасаушы"
+      },
+      uk: {
+        doc_title: "Ozogin AI — Discord-помічник Arizona RP (Tucson)",
+        skip: "До вмісту", menu: "Меню", lang_label: "Мова",
+        theme_label: "Тема", theme_dark: "Темна", theme_light: "Світла", theme_neon: "Неон",
+        nav_examples: "Приклад", nav_features: "Функції", nav_docs: "Документи", nav_people: "Люди", nav_exam: "Іспит",
+        roles: "Ролі", blacklist: "ЧС", logout: "Вийти", login: "Увійти через Discord", login_short: "Увійти",
+        badge: "Beta · v8.9.18 · Arizona RP (Tucson)",
+        h1_before: "Помічник, який ", h1_accent: "знає правила", h1_after: " і відповідає як живий",
+        hero_sub: "Ozogin AI — Discord-бот для Arizona RP (Tucson): правила, іспити, картинки, голос, погода та гіфки.",
+        btn_example: "Переглянути приклад", btn_features: "Усі функції",
+        stat_modules: "модулів", stat_questions: "питань в іспиті", stat_dm: "в особистих повідомленнях", stat_langs: "мови бота",
+        ex_title: "Як це виглядає в чаті", ex_sub: "Приклад діалогу: онови сторінку — питання й відповідь зміняться.",
+        creator: "творець", bot_tag: "БОТ",
+        f_title: "Функції та модулі", f_sub: "Кожен модуль можна використовувати окремо.",
+        f1_t: "Правила Arizona RP", f1_d: "Лідери, заступники, МОЗ, МЮ, ПД, МО, ЗМІ, Уряд.",
+        f2_t: "Іспити", f2_d: "15 питань + РП-ситуація за сферою та роллю.",
+        f3_t: "Картинки", f3_d: "Розбирає скриншоти й меми.",
+        f4_t: "Голос", f4_d: "Розпізнає голосові та відповідає текстом.",
+        f5_t: "Погода", f5_d: "Погода в будь-якому місті.",
+        f6_t: "Гіфки", f6_d: "Коти, меми, сміх, facepalm.",
+        f7_t: "Чорний список", f7_d: "Порушників у ЧС бот ігнорує.",
+        f8_t: "Пам’ять", f8_d: "Пам’ятає контекст, скидання — /reset.",
+        how_title: "Як почати", how_sub: "Три кроки — і бот відповідає.",
+        s1_t: "Додай на сервер", s1_d: "Натисни «Додати в Discord» і вибери сервер.",
+        s2_t: "Напиши в ОП", s2_d: "В особистих відповідає завжди.",
+        s3_t: "Виклич /exam", s3_d: "Згенеруй іспит за сферою та роллю.",
+        docs_title: "Документи", docs_sub: "Політика й умови — на сайті (російською).",
+        privacy_t: "Політика конфіденційності", privacy_d: "Які дані обробляються, як зберігаються й передаються, права користувачів, 152-ФЗ. Російською.", privacy_open: "Відкрити політику",
+        terms_t: "Умови використання", terms_d: "Правила роботи з ботом, обмеження, відповідальність. Російською.", terms_open: "Відкрити умови",
+        exam_d: "Сторінка іспиту з питаннями та рахунком 0–15.", open: "Відкрити",
+        cta_title: "Спробуй Ozogin AI", cta_text: "Бета. Знайшов баг чи хочеш фічу — напиши творцю в Discord.", cta_btn: "Додати в Discord",
+        foot_about: "Discord-помічник для Arizona RP (Tucson).", foot_site: "Сайт", foot_privacy: "Політика", foot_terms: "Умови", creator_label: "Творець"
+      },
+      tr: {
+        doc_title: "Ozogin AI — Arizona RP (Tucson) için Discord asistanı",
+        skip: "İçeriğe geç", menu: "Menü", lang_label: "Dil",
+        theme_label: "Tema", theme_dark: "Koyu", theme_light: "Açık", theme_neon: "Neon",
+        nav_examples: "Örnek", nav_features: "Özellikler", nav_docs: "Belgeler", nav_people: "Üyeler", nav_exam: "Sınav",
+        roles: "Roller", blacklist: "Kara liste", logout: "Çıkış", login: "Discord ile giriş yap", login_short: "Giriş",
+        badge: "Beta · v8.9.18 · Arizona RP (Tucson)",
+        h1_before: "", h1_accent: "Kuralları bilen", h1_after: " ve insan gibi cevap veren asistan",
+        hero_sub: "Ozogin AI, Arizona RP (Tucson) için bir Discord botu: kurallar, sınavlar, görseller, ses, hava durumu ve GIF'ler.",
+        btn_example: "Örneği gör", btn_features: "Tüm özellikler",
+        stat_modules: "modül", stat_questions: "sınav sorusu", stat_dm: "özel mesajlarda", stat_langs: "bot dilleri",
+        ex_title: "Sohbette nasıl görünür", ex_sub: "Örnek diyalog: sayfayı yenile, soru ve cevap değişsin.",
+        creator: "kurucu", bot_tag: "BOT",
+        f_title: "Özellikler ve modüller", f_sub: "Her modül tek başına kullanılabilir.",
+        f1_t: "Arizona RP kuralları", f1_d: "Liderler, yardımcılar, Sağlık, Adalet, İtfaiye, Savunma, Basın, Hükümet.",
+        f2_t: "Sınavlar", f2_d: "Alana ve role göre 15 soru ve bir RP senaryosu.",
+        f3_t: "Görseller", f3_d: "Ekran görüntülerini ve caps'leri inceler.",
+        f4_t: "Ses", f4_d: "Sesli mesajları çözer ve yazıyla cevaplar.",
+        f5_t: "Hava durumu", f5_d: "Her şehrin hava durumu.",
+        f6_t: "GIF'ler", f6_d: "Kediler, caps'ler, kahkaha, facepalm.",
+        f7_t: "Kara liste", f7_d: "Bot kara listedeki kural ihlalcilerini yok sayar.",
+        f8_t: "Hafıza", f8_d: "Bağlamı hatırlar, sıfırlamak için /reset.",
+        how_title: "Nasıl başlanır", how_sub: "Üç adımda bot cevap verir.",
+        s1_t: "Sunucuna ekle", s1_d: "“Discord'a ekle”ye bas ve sunucu seç.",
+        s2_t: "Özelden yaz", s2_d: "Özel mesajlarda her zaman cevap verir.",
+        s3_t: "/exam yaz", s3_d: "Alana ve role göre sınav oluştur.",
+        docs_title: "Belgeler", docs_sub: "Politika ve koşullar sitede (Rusça).",
+        privacy_t: "Gizlilik Politikası", privacy_d: "Hangi veriler işlenir, nasıl saklanır ve aktarılır, kullanıcı hakları, 152-FZ. Rusça.", privacy_open: "Politikayı aç",
+        terms_t: "Kullanım Koşulları", terms_d: "Bot kullanım kuralları, sınırlamalar, sorumluluk. Rusça.", terms_open: "Koşulları aç",
+        exam_d: "Sorular ve 0–15 puan içeren sınav sayfası.", open: "Aç",
+        cta_title: "Ozogin AI'ı dene", cta_text: "Beta. Hata mı buldun ya da yeni özellik mi istiyorsun? Kurucuya Discord'dan yaz.", cta_btn: "Discord'a ekle",
+        foot_about: "Arizona RP (Tucson) için Discord asistanı.", foot_site: "Site", foot_privacy: "Gizlilik", foot_terms: "Koşullar", creator_label: "Kurucu"
+      }
+    };
+
+    // Порядок примеров одинаков во всех языках.
+    const EXAMPLES = {
+      ru: [
+        ["Какой минимальный счёт казны у мэрии и что будет лидеру, если зам уйдёт раньше 15 дней?", "Правительство не регламентируется. ГЦЛ — мин. 200 млн, норма 300 млн, макс. 400 млн. Если зам уйдёт раньше 15 дней — лидеру предупреждение. Следи за замами, братан 😎"],
+        ["Что запрещено лидеру и заму по правилам ГОС?", "Неадекват, маты, слив казны, продажа рангов, АФК без Esc, нападение на военку без РП-причины. Плюс норма онлайна 2 часа в сутки / 21 в неделю."],
+        ["На какие посты после тушения пожара должен ехать пожарный?", "Пост гетто, мост ЛВ–РК и парковка пожарного департамента. Всё по регламенту ФД."],
+        ["Скинь мем / гифку с котом", "[отправляет GIF с котом] Держи, пушистый заряд позитива 🐱"],
+        ["Какая погода в Краснодаре?", "🌤️ Сейчас в Краснодаре: переменная облачность, 1°C (ощущается как −2°C), ветер 12 км/ч, влажность 93%."],
+        ["Напиши код на Python для парсера", "С кодом не помогаю, братан. Это не моя тема 🤷‍♂️"],
+        ["/exam Правительство лидер — 15 вопросов и РП-ситуация", "Готово: 15 вопросов по правилам Правительства + РП-ситуация «Пожар на СФАЭС: что делать лидеру». Ссылка на экзамен — в личке. Удачи, не спались 😉"],
+        ["Кто я и какие у меня роли?", "Ты — Bogdan Ozogin, ID 1111... У тебя роли: Лидер, Следящий. Доступ: /bl_list, /exam_menu."],
+        ["Добавь нарушителя в ЧС и покажи список", "Пользователь 1234... добавлен в ЧС (причина: спам). Текущий ЧС: 3 записи. Список — /bl_list."],
+        ["Помоги с РП-ситуацией: зам лидера ушёл раньше 15 дней", "По регламенту: лидеру предупреждение. Зафиксируй дату ухода, проверь, кто замещал, и подготовь отчёт следящему. Не тяни — сроки важны."],
+        ["Что такое /reset и что он делает?", "/reset очищает историю диалога (контекст в памяти). Полезно, если я начал путаться или ты сменил тему."],
+        ["Отправь голосовое — расшифруй", "Голосовое получил, распознал: «Проверь, пожалуйста, правила ФД по постам». Отвечаю: посты — гетто, мост ЛВ–РК, парковка ФД."]
+      ],
+      en: [
+        ["What is the minimum treasury balance for City Hall, and what happens to the leader if a deputy leaves before 15 days?", "The Government has no set figure. State limit: min 200M, normal 300M, max 400M. If a deputy leaves before 15 days, the leader gets a warning. Keep an eye on your deputies, bro 😎"],
+        ["What is forbidden for a leader and a deputy under state faction rules?", "Erratic behaviour, swearing, draining the treasury, selling ranks, going AFK without Esc, attacking the military without an RP reason. Plus the online quota: 2 hours a day / 21 a week."],
+        ["Which posts should a firefighter drive to after putting out a fire?", "The ghetto post, the LV–RC bridge and the fire department parking lot. All per FD regulations."],
+        ["Send a meme / cat GIF", "[sends a cat GIF] Here you go, a fluffy dose of good vibes 🐱"],
+        ["What's the weather in Krasnodar?", "🌤️ Krasnodar right now: partly cloudy, 1°C (feels like −2°C), wind 12 km/h, humidity 93%."],
+        ["Write me Python code for a parser", "I don't help with code, bro. Not my thing 🤷‍♂️"],
+        ["/exam Government leader — 15 questions and an RP scenario", "Done: 15 questions on Government rules + the RP scenario “Fire at the SF nuclear plant: what should the leader do”. The exam link is in your DMs. Good luck, don't get caught 😉"],
+        ["Who am I and what roles do I have?", "You are Bogdan Ozogin, ID 1111... Your roles: Leader, Supervisor. Access: /bl_list, /exam_menu."],
+        ["Add an offender to the blacklist and show the list", "User 1234... added to the blacklist (reason: spam). Current blacklist: 3 entries. List: /bl_list."],
+        ["Help with an RP case: the leader's deputy left before 15 days", "Per regulations the leader gets a warning. Record the departure date, check who filled in, and prepare a report for the supervisor. Don't delay, deadlines matter."],
+        ["What is /reset and what does it do?", "/reset clears the chat history (the context in memory). Useful if I start getting confused or you change the topic."],
+        ["Here's a voice message, transcribe it", "Got your voice message and transcribed it: “Please check the FD rules on posts.” Answer: the posts are the ghetto, the LV–RC bridge and FD parking."]
+      ],
+      zh: [
+        ["市政厅金库最低余额是多少？如果副手不满 15 天就离职，领导会怎样？", "政府部门没有规定数额。国家限额：最低 2 亿，标准 3 亿，最高 4 亿。副手不满 15 天离职，领导会收到警告。盯紧你的副手，兄弟 😎"],
+        ["按照政府组织规则，领导和副手禁止做什么？", "行为失当、说脏话、挪空金库、出售职级、不按 Esc 挂机、没有 RP 理由攻击军方。另外在线要求：每天 2 小时 / 每周 21 小时。"],
+        ["灭火后消防员应该前往哪些岗位？", "贫民区岗、LV–RC 大桥和消防局停车场。一切按消防局条例执行。"],
+        ["发个表情包 / 猫咪动图", "[发送一张猫咪动图] 给你，一份毛茸茸的好心情 🐱"],
+        ["克拉斯诺达尔天气怎么样？", "🌤️ 克拉斯诺达尔当前：多云间晴，1°C（体感 −2°C），风速 12 公里/小时，湿度 93%。"],
+        ["帮我写一个 Python 解析器代码", "写代码我帮不了，兄弟。这不是我的领域 🤷‍♂️"],
+        ["/exam 政府 领导 — 15 道题和一个 RP 情景", "搞定：15 道政府规则题 + RP 情景“SF 核电站起火：领导该怎么办”。考试链接已私信给你。祝你好运，别露馅 😉"],
+        ["我是谁？我有哪些角色？", "你是 Bogdan Ozogin，ID 1111... 你的角色：领导、监督员。可用命令：/bl_list、/exam_menu。"],
+        ["把违规者加入黑名单并显示列表", "用户 1234... 已加入黑名单（原因：刷屏）。当前黑名单：3 条。查看列表：/bl_list。"],
+        ["帮我处理 RP 情况：领导的副手不满 15 天就离职了", "按条例：领导受警告。记录离职日期，核实谁代理过职务，并向监督员提交报告。别拖延，时限很重要。"],
+        ["/reset 是什么，有什么用？", "/reset 清除对话历史（记忆中的上下文）。当我开始混淆或你换了话题时很有用。"],
+        ["发一条语音，请转成文字", "收到语音，识别结果：“请查一下消防局关于岗位的规则”。回答：岗位为贫民区、LV–RC 大桥、消防局停车场。"]
+      ],
+      kk: [
+        ["Әкімдік қазынасының ең аз сомасы қанша және орынбасар 15 күнге жетпей кетсе, лидерге не болады?", "Үкімет үшін бекітілмеген. Мемлекеттік лимит: ең азы 200 млн, қалыптысы 300 млн, ең көбі 400 млн. Орынбасар 15 күнге жетпей кетсе, лидерге ескерту беріледі. Орынбасарларды қадағала, бауырым 😎"],
+        ["Мемлекеттік ұйым ережесі бойынша лидер мен орынбасарға не істеуге болмайды?", "Орынсыз мінез, боқтық, қазынаны талан-таражға салу, ранг сату, Esc баспай AFK тұру, РП себепсіз әскерге шабуыл. Онлайн нормасы: тәулігіне 2 сағат / аптасына 21 сағат."],
+        ["Өрт сөндіргеннен кейін өрт сөндіруші қай бекеттерге баруы керек?", "Гетто бекеті, LV–RC көпірі және өрт сөндіру департаментінің тұрағы. Бәрі FD регламенті бойынша."],
+        ["Мем / мысық гифкасын жібер", "[мысық гифкасын жібереді] Міне, үлпілдек позитив 🐱"],
+        ["Краснодарда ауа райы қандай?", "🌤️ Қазір Краснодарда: ауыспалы бұлтты, 1°C (−2°C сияқты сезіледі), жел 12 км/сағ, ылғалдылық 93%."],
+        ["Python-да парсер кодын жазып бер", "Кодпен көмектеспеймін, бауырым. Бұл менің тақырыбым емес 🤷‍♂️"],
+        ["/exam Үкімет лидері — 15 сұрақ және РП-жағдай", "Дайын: Үкімет ережелері бойынша 15 сұрақ + «SF АЭС-тегі өрт: лидер не істеуі керек» РП-жағдайы. Емтихан сілтемесі жеке хабарламада. Сәттілік 😉"],
+        ["Мен кіммін және менде қандай рөлдер бар?", "Сен — Bogdan Ozogin, ID 1111... Рөлдерің: Лидер, Қадағалаушы. Қолжетімді: /bl_list, /exam_menu."],
+        ["Тәртіп бұзушыны қара тізімге қосып, тізімді көрсет", "1234... пайдаланушысы қара тізімге қосылды (себебі: спам). Қазіргі тізім: 3 жазба. Көру — /bl_list."],
+        ["РП-жағдайға көмектес: лидердің орынбасары 15 күнге жетпей кетті", "Регламент бойынша лидерге ескерту. Кеткен күнін белгіле, кім алмастырғанын тексер және қадағалаушыға есеп дайында. Созба — мерзім маңызды."],
+        ["/reset деген не және ол не істейді?", "/reset диалог тарихын (жадтағы контексті) тазалайды. Мен шатаса бастасам немесе тақырыпты өзгертсең пайдалы."],
+        ["Дауыстық хабарлама жібердім — мәтінге айналдыр", "Дауыстық хабарламаны алдым, танығаным: «FD-ның бекеттер туралы ережесін тексерші». Жауап: бекеттер — гетто, LV–RC көпірі, FD тұрағы."]
+      ],
+      uk: [
+        ["Який мінімальний рахунок скарбниці в мерії і що буде лідеру, якщо заступник піде раніше 15 днів?", "Уряд не регламентується. ГЦЛ — мін. 200 млн, норма 300 млн, макс. 400 млн. Якщо заступник піде раніше 15 днів — лідеру попередження. Стеж за заступниками, братику 😎"],
+        ["Що заборонено лідеру та заступнику за правилами держструктур?", "Неадекват, лайка, злив скарбниці, продаж рангів, АФК без Esc, напад на військових без РП-причини. Плюс норма онлайну 2 години на добу / 21 на тиждень."],
+        ["На які пости після гасіння пожежі має їхати пожежник?", "Пост гетто, міст ЛВ–РК і парковка пожежного департаменту. Все за регламентом ПД."],
+        ["Скинь мем / гіфку з котом", "[надсилає GIF з котом] Тримай, пухнастий заряд позитиву 🐱"],
+        ["Яка погода в Краснодарі?", "🌤️ Зараз у Краснодарі: мінлива хмарність, 1°C (відчувається як −2°C), вітер 12 км/год, вологість 93%."],
+        ["Напиши код на Python для парсера", "З кодом не допомагаю, братику. Це не моя тема 🤷‍♂️"],
+        ["/exam Уряд лідер — 15 питань і РП-ситуація", "Готово: 15 питань за правилами Уряду + РП-ситуація «Пожежа на СФАЕС: що робити лідеру». Посилання на іспит — в особистих. Успіхів, не спались 😉"],
+        ["Хто я і які в мене ролі?", "Ти — Bogdan Ozogin, ID 1111... У тебе ролі: Лідер, Наглядач. Доступ: /bl_list, /exam_menu."],
+        ["Додай порушника в ЧС і покажи список", "Користувача 1234... додано в ЧС (причина: спам). Поточний ЧС: 3 записи. Список — /bl_list."],
+        ["Допоможи з РП-ситуацією: заступник лідера пішов раніше 15 днів", "За регламентом: лідеру попередження. Зафіксуй дату виходу, перевір, хто заміщував, і підготуй звіт наглядачу. Не тягни — строки важливі."],
+        ["Що таке /reset і що він робить?", "/reset очищає історію діалогу (контекст у пам’яті). Корисно, якщо я почав плутатися або ти змінив тему."],
+        ["Надсилаю голосове — розшифруй", "Голосове отримав, розпізнав: «Перевір, будь ласка, правила ПД щодо постів». Відповідаю: пости — гетто, міст ЛВ–РК, парковка ПД."]
+      ],
+      tr: [
+        ["Belediye kasasının asgari bakiyesi nedir ve yardımcı 15 günden önce ayrılırsa lidere ne olur?", "Hükümet için belirlenmiş bir rakam yok. Devlet limiti: en az 200 milyon, normal 300 milyon, en çok 400 milyon. Yardımcı 15 günden önce ayrılırsa lider uyarı alır. Yardımcılarını takip et kanka 😎"],
+        ["Devlet kurumu kurallarına göre lidere ve yardımcıya neler yasak?", "Uygunsuz davranış, küfür, kasayı boşaltmak, rütbe satmak, Esc'siz AFK, RP sebebi olmadan orduya saldırmak. Ayrıca çevrim içi kotası: günde 2 saat / haftada 21 saat."],
+        ["Yangını söndürdükten sonra itfaiyeci hangi noktalara gitmeli?", "Getto noktası, LV–RC köprüsü ve itfaiye otoparkı. Hepsi itfaiye yönetmeliğine göre."],
+        ["Bir caps / kedi GIF'i at", "[kedi GIF'i gönderir] Al sana tüylü bir neşe dozu 🐱"],
+        ["Krasnodar'da hava nasıl?", "🌤️ Krasnodar şu an: parçalı bulutlu, 1°C (hissedilen −2°C), rüzgâr 12 km/s, nem %93."],
+        ["Python ile bir parser kodu yaz", "Kodda yardımcı olmuyorum kanka. Benim alanım değil 🤷‍♂️"],
+        ["/exam Hükümet lideri — 15 soru ve RP senaryosu", "Hazır: Hükümet kurallarından 15 soru + “SF nükleer santralinde yangın: lider ne yapmalı” senaryosu. Sınav bağlantısı özel mesajında. Bol şans, yakalanma 😉"],
+        ["Ben kimim ve hangi rollerim var?", "Sen Bogdan Ozogin'sin, ID 1111... Rollerin: Lider, Denetçi. Erişim: /bl_list, /exam_menu."],
+        ["İhlalciyi kara listeye ekle ve listeyi göster", "1234... kullanıcısı kara listeye eklendi (sebep: spam). Güncel liste: 3 kayıt. Liste: /bl_list."],
+        ["RP durumunda yardım et: liderin yardımcısı 15 günden önce ayrıldı", "Yönetmeliğe göre lider uyarı alır. Ayrılış tarihini kaydet, kimin vekalet ettiğini kontrol et ve denetçiye rapor hazırla. Geciktirme, süreler önemli."],
+        ["/reset nedir, ne işe yarar?", "/reset sohbet geçmişini (hafızadaki bağlamı) temizler. Karıştırmaya başlarsam ya da konu değiştirirsen işe yarar."],
+        ["Sesli mesaj gönderdim, yazıya dök", "Sesli mesajını aldım ve çözdüm: “İtfaiyenin nöbet noktası kurallarını kontrol et.” Cevap: noktalar getto, LV–RC köprüsü, itfaiye otoparkı."]
+      ]
+    };
+
+    const store = {
+      get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+      set(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+    };
+
+    const THEMES = ["dark", "light", "neon"];
+    const THEME_ICONS = { dark: "#i-moon", light: "#i-sun", neon: "#i-bolt" };
+    const HTML_LANG = { ru: "ru", en: "en", zh: "zh-CN", kk: "kk", uk: "uk", tr: "tr" };
+    const exampleIndex = Math.floor(Math.random() * EXAMPLES.ru.length);
+    let lang = store.get("ozogin_lang");
+    if (!Object.prototype.hasOwnProperty.call(TRANSLATIONS, lang)) lang = "ru";
 
     function renderExample() {
-      const pair = EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)];
-      const c = document.getElementById("chatExample");
-      if (!c) return;
-      c.innerHTML = `
+      const box = document.getElementById("chatExample");
+      const t = TRANSLATIONS[lang];
+      box.innerHTML = `
         <div class="chat-msg">
-          <div class="chat-avatar"><img src="/avatar/bogdan" alt="Bogdan" onerror="this.style.display='none'; this.parentNode.textContent='БО';"></div>
+          <div class="chat-avatar"><img src="/avatar/bogdan" alt="" onerror="this.parentNode.textContent='BO';"></div>
           <div class="chat-wrap">
-            <div class="chat-meta"><span class="chat-name">Bogdan Ozogin</span> · создатель</div>
-            <div class="chat-bubble">${pair.q}</div>
+            <div class="chat-meta"><span class="chat-name">Bogdan Ozogin</span> · ${t.creator}</div>
+            <div class="chat-bubble"></div>
           </div>
         </div>
         <div class="chat-msg">
-          <div class="chat-avatar"><img src="/avatar/ai" alt="AI" onerror="this.style.display='none'; this.parentNode.textContent='AI';"></div>
+          <div class="chat-avatar"><img src="/avatar/ai" alt="" onerror="this.parentNode.textContent='AI';"></div>
           <div class="chat-wrap">
-            <div class="chat-meta"><span class="chat-name">Ozogin AI</span><span class="chat-tag">БОТ</span></div>
-            <div class="chat-bubble bot">${pair.a}</div>
+            <div class="chat-meta"><span class="chat-name">Ozogin AI</span><span class="chat-tag">${t.bot_tag}</span></div>
+            <div class="chat-bubble bot"></div>
           </div>
         </div>`;
+      const bubbles = box.querySelectorAll(".chat-bubble");
+      bubbles[0].textContent = EXAMPLES[lang][exampleIndex][0];
+      bubbles[1].textContent = EXAMPLES[lang][exampleIndex][1];
     }
-    renderExample();
+
+    function updateThemeButton() {
+      const theme = document.documentElement.getAttribute("data-theme");
+      const t = TRANSLATIONS[lang];
+      const label = t.theme_label + ": " + t["theme_" + theme];
+      const btn = document.getElementById("themeBtn");
+      btn.setAttribute("aria-label", label);
+      btn.title = label;
+      document.getElementById("themeIcon").setAttribute("href", THEME_ICONS[theme]);
+    }
+
+    function applyLanguage(next) {
+      lang = next;
+      const t = TRANSLATIONS[lang];
+      document.documentElement.lang = HTML_LANG[lang];
+      document.title = t.doc_title;
+      document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t[el.dataset.i18n]; });
+      document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t[el.dataset.i18nAria]); });
+      document.getElementById("langSelect").value = lang;
+      updateThemeButton();
+      renderExample();
+    }
+
+    document.getElementById("langSelect").addEventListener("change", e => {
+      store.set("ozogin_lang", e.target.value);
+      applyLanguage(e.target.value);
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = THEMES[(THEMES.indexOf(root.getAttribute("data-theme")) + 1) % THEMES.length];
+      root.setAttribute("data-theme", next);
+      store.set("ozogin_theme", next);
+      updateThemeButton();
+    });
+
+    const burger = document.getElementById("burger");
+    const menu = document.getElementById("mobileMenu");
+    function setMenu(open) {
+      menu.classList.toggle("open", open);
+      burger.setAttribute("aria-expanded", String(open));
+    }
+    burger.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
+    menu.addEventListener("click", e => { if (e.target.closest("a")) setMenu(false); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
+
+    applyLanguage(lang);
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+    }
   </script>
 </body>
 </html>
