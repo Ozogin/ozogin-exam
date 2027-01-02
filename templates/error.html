@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ошибка — Ozogin AI</title>
+  {% include "_theme.html" %}
   <style>
-    body { margin: 0; font-family: system-ui, sans-serif; background: #0f1117; color: #e6e6f0;
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text);
            display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-    .card { background: #171a23; border: 1px solid #262b3a; border-radius: 16px; padding: 32px; max-width: 420px; text-align: center; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 32px; max-width: 420px; text-align: center; }
     h1 { font-size: 20px; margin: 0 0 8px; }
-    p { color: #9aa3b5; font-size: 14px; }
+    p { color: var(--muted); font-size: 14px; }
   </style>
 </head>
 <body>
